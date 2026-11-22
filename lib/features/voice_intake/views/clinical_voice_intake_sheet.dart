@@ -1,6 +1,9 @@
+import 'dart:js_interop';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:web/web.dart' as web;
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
@@ -11,7 +14,16 @@ import '../widgets/audio_waveform_visualizer.dart';
 import '../widgets/mic_record_button.dart';
 import 'voice_recording_history_sheet.dart';
 
-class ClinicalVoiceIntakeSheet extends ConsumerWidget {
+@JS('startSpeechRecognition')
+external void _startWebSpeech();
+
+@JS('stopSpeechRecognition')
+external JSString? _stopWebSpeech();
+
+@JS('mediAssistLiveTranscript')
+external JSString? _getLiveWebTranscript();
+
+class ClinicalVoiceIntakeSheet extends ConsumerStatefulWidget {
   const ClinicalVoiceIntakeSheet({super.key});
 
   static Future<void> show(BuildContext context) {
@@ -24,17 +36,43 @@ class ClinicalVoiceIntakeSheet extends ConsumerWidget {
     );
   }
 
-  void _handleSubmitIntake(BuildContext context, WidgetRef ref) {
+  @override
+  ConsumerState<ClinicalVoiceIntakeSheet> createState() => _ClinicalVoiceIntakeSheetState();
+}
+
+class _ClinicalVoiceIntakeSheetState extends ConsumerState<ClinicalVoiceIntakeSheet> {
+  late final TextEditingController _symptomsController;
+  dynamic _pollTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _symptomsController = TextEditingController(
+      text: ref.read(voiceIntakeProvider).spokenWords ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    _symptomsController.dispose();
+    super.dispose();
+  }
+
+  void _handleSubmitIntake(BuildContext context) {
+    final text = _symptomsController.text.trim();
+    if (text.isNotEmpty) {
+      ref.read(voiceIntakeProvider.notifier).setSpokenWords(text);
+    }
     Navigator.pop(context);
     try {
-      // Route to Phase 5's AI Medical Scribe Pipeline
       context.push(AppRoutes.aiScribe);
     } catch (_) {}
     ref.read(voiceIntakeProvider.notifier).uploadVoiceRecording();
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final intakeState = ref.watch(voiceIntakeProvider);
     final notifier = ref.read(voiceIntakeProvider.notifier);
     final status = intakeState.status;
@@ -222,7 +260,7 @@ class ClinicalVoiceIntakeSheet extends ConsumerWidget {
                   : status.isPaused
                       ? 'Recording paused. Tap microphone to resume.'
                       : status.isCaptured
-                          ? 'Recording captured. Preview or submit.'
+                          ? 'Recording captured. Preview, edit words below, or submit.'
                           : status.isPlaying
                               ? 'Playing back audio recording...'
                               : status.isUploading
@@ -231,7 +269,7 @@ class ClinicalVoiceIntakeSheet extends ConsumerWidget {
                                       ? 'Upload completed! Preparing AI scribe...'
                                       : status.isError
                                           ? 'Recording interrupted'
-                                          : 'Tap microphone below to start speaking',
+                                          : 'Tap microphone below to start speaking or type your symptoms',
               style: AppStyles.bodySmall.copyWith(
                 color: status.isRecording
                     ? AppColors.medicalBlue
@@ -241,7 +279,36 @@ class ClinicalVoiceIntakeSheet extends ConsumerWidget {
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+
+            // Live Spoken Words / Symptoms Input Box
+            TextFormField(
+              controller: _symptomsController,
+              onChanged: (val) => notifier.setSpokenWords(val),
+              maxLines: 2,
+              decoration: InputDecoration(
+                hintText: status.isRecording
+                    ? 'Transcribing what you speak live...'
+                    : 'Your spoken symptoms appear here (or type them directly)...',
+                hintStyle: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary.withValues(alpha: 0.7)),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.borderSubtle),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.borderSubtle),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.medicalBlue, width: 1.5),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
 
             // 7. Coral Error Banner (Image 8 Error State)
             if (status.isError || intakeState.errorMessage != null) ...[
@@ -361,7 +428,7 @@ class ClinicalVoiceIntakeSheet extends ConsumerWidget {
                 text: intakeState.isUploading ? 'Uploading Voice Intake...' : 'Generate Doctor-Ready Report',
                 isLoading: intakeState.isUploading,
                 icon: Icons.auto_awesome_rounded,
-                onPressed: intakeState.isUploading ? null : () => _handleSubmitIntake(context, ref),
+                onPressed: intakeState.isUploading ? null : () => _handleSubmitIntake(context),
               ),
             ] else ...[
               // Prominent Circular Microphone Button (Image 8, 9, 10)
@@ -369,9 +436,39 @@ class ClinicalVoiceIntakeSheet extends ConsumerWidget {
                 status: status,
                 onTap: () {
                   if (status.isRecording) {
+                    _pollTimer?.cancel();
+                    String? captured;
+                    if (kIsWeb) {
+                      try {
+                        captured = _stopWebSpeech()?.toDart;
+                      } catch (_) {}
+                    }
+                    if (captured != null && captured.trim().isNotEmpty) {
+                      _symptomsController.text = captured.trim();
+                      notifier.setSpokenWords(captured.trim());
+                    }
                     notifier.stopRecording();
                   } else {
+                    if (kIsWeb) {
+                      try {
+                        _startWebSpeech();
+                      } catch (_) {}
+                    }
                     notifier.startRecording();
+                    // Poll live speech recognition transcript during recording
+                    _pollTimer?.cancel();
+                    _pollTimer = Stream.periodic(const Duration(milliseconds: 300)).listen((_) {
+                      if (!mounted) return;
+                      if (kIsWeb) {
+                        try {
+                          final liveText = _getLiveWebTranscript()?.toDart;
+                          if (liveText != null && liveText.trim().isNotEmpty && liveText.trim() != _symptomsController.text.trim()) {
+                            _symptomsController.text = liveText.trim();
+                            notifier.setSpokenWords(liveText.trim());
+                          }
+                        } catch (_) {}
+                      }
+                    });
                   }
                 },
               ),

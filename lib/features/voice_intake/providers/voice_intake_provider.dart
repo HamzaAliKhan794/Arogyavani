@@ -71,6 +71,10 @@ class VoiceIntakeNotifier extends Notifier<VoiceIntakeState> {
     return VoiceIntakeState(isMock: isMock);
   }
 
+  void setSpokenWords(String text) {
+    state = state.copyWith(spokenWords: text);
+  }
+
   AudioRecordingService get _recordingService => ref.read(audioRecordingServiceProvider);
   VoiceRepository get _voiceRepo => ref.read(voiceRepositoryProvider);
 

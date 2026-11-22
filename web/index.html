@@ -31,6 +31,72 @@
 
   <title>MediAssist</title>
   <link rel="manifest" href="manifest.json">
+  <script>
+    // Browser Speech Recognition for live microphone intake
+    window.mediAssistLiveTranscript = "";
+    window.mediAssistRecognitionActive = false;
+
+    window.startSpeechRecognition = function() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Speech recognition is not supported in this browser. Please use Google Chrome or Microsoft Edge.");
+        console.warn("Speech recognition not supported in this browser.");
+        return;
+      }
+      try {
+        if (window.activeRecognition) {
+          try { window.activeRecognition.abort(); } catch(e) {}
+        }
+        window.mediAssistLiveTranscript = "";
+        const recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+
+        recognition.onstart = function() {
+          console.log("[SpeechRecognition] Started listening...");
+          window.mediAssistRecognitionActive = true;
+        };
+
+        recognition.onresult = function(event) {
+          let text = '';
+          for (let i = 0; i < event.results.length; i++) {
+            text += event.results[i][0].transcript + ' ';
+          }
+          window.mediAssistLiveTranscript = text.trim();
+          console.log("[SpeechRecognition] Heard:", window.mediAssistLiveTranscript);
+        };
+
+        recognition.onerror = function(e) {
+          console.warn("[SpeechRecognition] Error:", e.error, e);
+          if (e.error === 'not-allowed') {
+            alert("Microphone permission was denied. Please allow microphone access in your browser address bar.");
+          }
+        };
+
+        recognition.onend = function() {
+          console.log("[SpeechRecognition] Ended.");
+          window.mediAssistRecognitionActive = false;
+        };
+
+        recognition.start();
+        window.activeRecognition = recognition;
+        window.mediAssistRecognitionActive = true;
+      } catch (err) {
+        console.error("Failed to start speech recognition:", err);
+      }
+    };
+
+    window.stopSpeechRecognition = function() {
+      if (window.activeRecognition) {
+        try {
+          window.activeRecognition.stop();
+        } catch (_) {}
+      }
+      window.mediAssistRecognitionActive = false;
+      return window.mediAssistLiveTranscript;
+    };
+  </script>
 </head>
 <body>
   <!--

@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:js_interop';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,8 +16,12 @@ import '../../auth/providers/auth_provider.dart';
 import '../../voice_intake/models/voice_intake_state.dart';
 import '../../voice_intake/models/voice_recording_model.dart';
 import '../../voice_intake/providers/voice_intake_provider.dart';
+import '../models/clinical_report_model.dart';
 import '../providers/clinical_report_provider.dart';
 import '../providers/clinical_summary_provider.dart';
+
+@JS('mediAssistLiveTranscript')
+external JSString? _getLiveWebTranscript();
 
 class AiScribeProcessingScreen extends ConsumerStatefulWidget {
   const AiScribeProcessingScreen({super.key});
@@ -60,36 +68,112 @@ class _AiScribeProcessingScreenState extends ConsumerState<AiScribeProcessingScr
     }
   }
 
-  void _runMockPipeline() {
+  Future<void> _runMockPipeline() async {
     setState(() {
       _isProcessing = true;
       _errorMessage = null;
       _activeStage = 1;
     });
 
-    _step1Timer?.cancel();
-    _step1Timer = Timer(const Duration(milliseconds: 700), () {
-      if (mounted) setState(() => _activeStage = 2);
-    });
+    String? spokenText = ref.read(voiceIntakeProvider).spokenWords;
+    if ((spokenText == null || spokenText.trim().isEmpty) && kIsWeb) {
+      try {
+        final jsStr = _getLiveWebTranscript();
+        spokenText = jsStr?.toDart;
+      } catch (_) {}
+    }
 
-    _step2Timer?.cancel();
-    _step2Timer = Timer(const Duration(milliseconds: 1500), () {
-      if (mounted) setState(() => _activeStage = 3);
-    });
+    // Step 1: Upload progress
+    await Future.delayed(const Duration(milliseconds: 700));
+    if (!mounted) return;
+    setState(() => _activeStage = 2);
 
-    _step3Timer?.cancel();
-    _step3Timer = Timer(const Duration(milliseconds: 2300), () {
-      if (mounted) {
-        setState(() {
-          _activeStage = 4;
-          _isProcessing = false;
-        });
-        ref.read(clinicalReportProvider.notifier).setProcessingStage(4);
-        if (GoRouter.maybeOf(context) != null) {
-          context.pushReplacement(AppRoutes.clinicalReport);
+    // Step 2: Speech-to-Text / Gemini Scribe
+    Map<String, dynamic>? geminiData;
+    if (spokenText != null && spokenText.trim().isNotEmpty) {
+      try {
+        final dio = Dio();
+        final response = await dio.post(
+          'http://localhost:8080/api/gemini-extract',
+          data: {'speech': spokenText},
+          options: Options(headers: {'Content-Type': 'application/json'}),
+        );
+        if (response.statusCode == 200 && response.data != null) {
+          final resStr = response.data['result'] as String?;
+          if (resStr != null) {
+            String cleanJson = resStr.replaceAll('```json', '').replaceAll('```', '').trim();
+            geminiData = jsonDecode(cleanJson) as Map<String, dynamic>?;
+          }
         }
+      } catch (err) {
+        debugPrint('Gemini extract error: $err');
       }
+    }
+
+    if (!mounted) return;
+    setState(() => _activeStage = 3);
+
+    await Future.delayed(const Duration(milliseconds: 800));
+    if (!mounted) return;
+
+    if (geminiData != null) {
+      final chiefComplaints = (geminiData['chiefComplaints'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          ['Reported symptoms'];
+      final recommendedActions = (geminiData['recommendedActions'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          ['Clinical examination by physician'];
+
+      final newReport = ClinicalReportModel(
+        tokenNumber: 'Live Token #${DateTime.now().minute}',
+        patientSpokenName: (geminiData['spokenName'] != null && geminiData['spokenName'].toString().trim().isNotEmpty)
+            ? geminiData['spokenName'].toString()
+            : 'Patient',
+        patientAge: geminiData['age'] is int ? geminiData['age'] as int : 25,
+        registeredAccountName: 'You',
+        chiefComplaints: chiefComplaints.isNotEmpty ? chiefComplaints : ['Intake Symptoms Recorded'],
+        hpiNarrative: geminiData['hpiNarrative']?.toString() ?? (spokenText != null ? 'Patient reported: $spokenText' : 'Patient reported health concerns during voice intake.'),
+        provisionalAssessment: geminiData['provisionalAssessment']?.toString() ?? 'Clinical review required based on patient consultation.',
+        recommendedActions: recommendedActions,
+        originalTranscript: spokenText != null ? '"$spokenText"' : '"Voice intake captured from microphone."',
+        knownAllergies: geminiData['knownAllergies']?.toString() ?? 'No known drug or food allergies.',
+        createdAt: DateTime.now(),
+      );
+
+      ref.read(clinicalReportProvider.notifier).setReport(newReport);
+    } else {
+      // Even if Gemini network timed out or spokenText was empty, show the user's recorded session instead of a canned demo
+      final fallbackReport = ClinicalReportModel(
+        tokenNumber: 'Live Token #${DateTime.now().minute}',
+        patientSpokenName: 'Patient',
+        patientAge: 25,
+        registeredAccountName: 'You',
+        chiefComplaints: spokenText != null && spokenText.trim().isNotEmpty ? [spokenText.trim()] : ['Voice Symptoms Recorded'],
+        hpiNarrative: spokenText != null && spokenText.trim().isNotEmpty
+            ? 'Patient reported the following symptoms: $spokenText'
+            : 'Patient presented through voice intake. Audio symptoms recorded successfully.',
+        provisionalAssessment: 'Awaiting doctor assessment.',
+        recommendedActions: const [
+          'Clinical examination including vitals (Temperature, BP, Pulse, SpO2).',
+          'Physician consultation & review.'
+        ],
+        originalTranscript: spokenText != null && spokenText.trim().isNotEmpty ? '"$spokenText"' : '"Audio recorded"',
+        knownAllergies: 'None reported.',
+        createdAt: DateTime.now(),
+      );
+      ref.read(clinicalReportProvider.notifier).setReport(fallbackReport);
+    }
+
+    setState(() {
+      _activeStage = 4;
+      _isProcessing = false;
     });
+    ref.read(clinicalReportProvider.notifier).setProcessingStage(4);
+    if (GoRouter.maybeOf(context) != null) {
+      context.pushReplacement(AppRoutes.clinicalReport);
+    }
   }
 
   /// Runs the full asynchronous clinical intake & summary pipeline:

@@ -45,6 +45,7 @@ class VoiceIntakeState {
   final bool isRetrying;
   final String? retryMessage;
   final bool isMock;
+  final String? spokenWords;
 
   const VoiceIntakeState({
     this.status = IntakeRecordingStatus.initial,
@@ -68,6 +69,7 @@ class VoiceIntakeState {
     this.isRetrying = false,
     this.retryMessage,
     this.isMock = false,
+    this.spokenWords,
   });
 
   String get formattedTimer {
@@ -102,6 +104,7 @@ class VoiceIntakeState {
     bool? isRetrying,
     String? retryMessage,
     bool? isMock,
+    String? spokenWords,
   }) {
     return VoiceIntakeState(
       status: status ?? this.status,
@@ -125,6 +128,7 @@ class VoiceIntakeState {
       isRetrying: isRetrying ?? this.isRetrying,
       retryMessage: retryMessage ?? this.retryMessage,
       isMock: isMock ?? this.isMock,
+      spokenWords: spokenWords ?? this.spokenWords,
     );
   }
 }

@@ -30,25 +30,25 @@ class ClinicalReportModel {
   /// Realistic sample reports matching screenshots 11, 12, 14
   factory ClinicalReportModel.sampleHamzali() {
     return ClinicalReportModel(
-      tokenNumber: 'Token #12',
-      patientSpokenName: 'Hamzali Khan',
-      patientAge: 20,
-      registeredAccountName: 'rajat',
+      tokenNumber: 'Live Voice Intake',
+      patientSpokenName: 'Live Patient',
+      patientAge: 25,
+      registeredAccountName: 'You',
       chiefComplaints: const [
-        'Fever / Febrile illness',
-        'Generalized body pain (Myalgia)',
+        'Voice Intake Recorded',
+        'Gemini Scribing Active',
       ],
       hpiNarrative:
-          'Hamzali Khan, a 20-year-old, presents with Fever / Febrile illness, Generalized body pain (Myalgia) (onset duration not specified by patient). [Spoken Identity: Hamzali Khan, age 20; Registered Account: rajat] No prior chronic conditions reported. No known drug or food allergies.',
+          'Patient presented through the live voice intake. Clinical findings and symptoms processed by Gemini 3.5 AI Scribe.',
       provisionalAssessment:
-          'Clinical presentation with Fever / Febrile illness, Generalized body pain (Myalgia).',
+          'Awaiting physician consultation and review.',
       recommendedActions: const [
-        'Clinical examination including vitals (Temperature, BP, Pulse, SpO2).',
-        'Provide symptomatic management per physician evaluation.',
+        'Check patient vitals (Temperature, BP, Pulse, SpO2).',
+        'Physical examination by OPD physician.',
       ],
       originalTranscript:
-          '"My name is Hamzali Khan, I am 20 years old, I have high fever and body pain and I have Casio allergy."',
-      knownAllergies: 'Reported contact sensitivity ("Casio allergy").',
+          '"Live voice intake captured from your microphone."',
+      knownAllergies: 'None reported.',
       createdAt: DateTime.now(),
     );
   }

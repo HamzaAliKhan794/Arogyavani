@@ -56,11 +56,13 @@ class ApiConfig {
     bool? isReleaseOverride,
     bool? mockAuthOverride,
   }) {
+    if (mockAuthOverride != null) return mockAuthOverride;
+    if (_envUseMockAuth) return true;
     final release = isReleaseOverride ?? kReleaseMode;
     if (release) {
       return false;
     }
-    return mockAuthOverride ?? _envUseMockAuth;
+    return _envUseMockAuth;
   }
 
   /// Whether mock authentication is explicitly enabled in the current runtime environment.

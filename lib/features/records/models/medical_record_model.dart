@@ -296,7 +296,7 @@ class DoctorShareSession {
     return '$m:$s';
   }
 
-  String get qrPayload => 'arogyavani://session/$sessionId?pin=$accessPin&token=$tokenNumber';
+  String get qrPayload => 'mediassist://session/$sessionId?pin=$accessPin&token=$tokenNumber';
 
   DoctorShareSession copyWith({
     String? sessionId,

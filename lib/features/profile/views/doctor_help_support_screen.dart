@@ -21,7 +21,7 @@ class DoctorHelpSupportScreen extends StatelessWidget {
     },
     {
       'q': 'How are digital prescriptions signed?',
-      'a': 'When your USB DSC key or institutional hospital token is connected, prescriptions generated through Arogyavani are automatically stamped with your NMC/MCI registration number and digital cryptographic signature.',
+      'a': 'When your USB DSC key or institutional hospital token is connected, prescriptions generated through MediAssist are automatically stamped with your NMC/MCI registration number and digital cryptographic signature.',
     },
   ];
 
@@ -76,7 +76,7 @@ class DoctorHelpSupportScreen extends StatelessWidget {
                       children: [
                         Text('Physician IT Support Line', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
                         SizedBox(height: 2),
-                        Text('Direct Priority Line: +91 800-DOCTOR-AG\nEmail: doctor.support@arogyavani.in', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.35)),
+                        Text('Direct Priority Line: +91 800-DOCTOR-AG\nEmail: doctor.support@mediassist.in', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.35)),
                       ],
                     ),
                   ),

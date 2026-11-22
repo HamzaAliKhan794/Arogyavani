@@ -40,22 +40,41 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
     super.dispose();
   }
 
-  void _handleSave() {
+  Future<void> _handleSave() async {
     final notifier = ref.read(medicalRecordsProvider.notifier);
     notifier.setDraftTitle(_titleController.text.trim());
     notifier.setDraftDoctor(_doctorController.text.trim());
     notifier.setDraftHospital(_hospitalController.text.trim());
-    notifier.saveDraftToRecords();
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Document successfully saved to Arogyavani Health Vault!'),
-        backgroundColor: AppColors.primaryTeal,
-        duration: Duration(seconds: 2),
-      ),
-    );
+    final success = await notifier.uploadDraftDocument();
 
-    context.go(AppRoutes.medicalRecords);
+    if (!mounted) return;
+
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Document successfully saved to MediAssist Health Vault!'),
+          backgroundColor: AppColors.emeraldSuccess,
+          duration: Duration(seconds: 2),
+        ),
+      );
+
+      if (GoRouter.maybeOf(context) != null) {
+        context.go(AppRoutes.medicalRecords);
+      } else {
+        Navigator.of(context).maybePop();
+      }
+    } else {
+      final error = ref.read(medicalRecordsProvider).uploadError ??
+          'Failed to save document. Please verify your file and try again.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error),
+          backgroundColor: AppColors.coralError,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    }
   }
 
   @override
@@ -359,10 +378,24 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
                   ),
                 ],
               ),
-              child: PrimaryButton(
-                text: 'Save to Health Records',
-                icon: Icons.check_circle_outline_rounded,
-                onPressed: _handleSave,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (state.isUploading && state.uploadProgress != null) ...[
+                    LinearProgressIndicator(
+                      value: state.uploadProgress,
+                      backgroundColor: const Color(0xFFEFF6FF),
+                      valueColor: const AlwaysStoppedAnimation<Color>(AppColors.medicalBlue),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  PrimaryButton(
+                    text: state.isUploading ? 'Uploading to Vault...' : 'Save to Health Records',
+                    isLoading: state.isUploading,
+                    icon: Icons.check_circle_outline_rounded,
+                    onPressed: state.isUploading ? null : _handleSave,
+                  ),
+                ],
               ),
             ),
           ],

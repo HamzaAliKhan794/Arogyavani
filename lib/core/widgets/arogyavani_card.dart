@@ -57,3 +57,6 @@ class ArogyavaniCard extends StatelessWidget {
     return content;
   }
 }
+
+/// Backward compatibility and canonical branding alias
+typedef MediAssistCard = ArogyavaniCard;

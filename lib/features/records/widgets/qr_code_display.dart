@@ -7,12 +7,18 @@ import '../models/medical_record_model.dart';
 
 class QrCodeDisplay extends StatelessWidget {
   final DoctorShareSession session;
+  final String? realQrToken;
+  final String? realPin;
+  final bool? hasRealPin;
   final VoidCallback? onConfigureTap;
   final VoidCallback? onRevokeTap;
 
   const QrCodeDisplay({
     super.key,
     required this.session,
+    this.realQrToken,
+    this.realPin,
+    this.hasRealPin,
     this.onConfigureTap,
     this.onRevokeTap,
   });
@@ -22,6 +28,12 @@ class QrCodeDisplay extends StatelessWidget {
     final isRevoked = session.status == ShareSessionStatus.revoked;
     final isExpired = session.isExpired;
     final isAccessed = session.status == ShareSessionStatus.accessed;
+    final qrData = (realQrToken != null && realQrToken!.isNotEmpty)
+        ? realQrToken!
+        : session.qrPayload;
+    final displayPin = (realPin != null && realPin!.isNotEmpty)
+        ? realPin!
+        : session.accessPin;
 
     return Container(
       decoration: BoxDecoration(
@@ -138,7 +150,7 @@ class QrCodeDisplay extends StatelessWidget {
               children: [
                 if (!isRevoked && !isExpired)
                   QrImageView(
-                    data: session.qrPayload,
+                    data: qrData,
                     version: QrVersions.auto,
                     size: 200.0,
                     eyeStyle: const QrEyeStyle(
@@ -236,7 +248,7 @@ class QrCodeDisplay extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  session.accessPin,
+                  displayPin,
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -247,7 +259,7 @@ class QrCodeDisplay extends StatelessWidget {
                 const SizedBox(width: 10),
                 GestureDetector(
                   onTap: () {
-                    Clipboard.setData(ClipboardData(text: session.accessPin));
+                    Clipboard.setData(ClipboardData(text: displayPin));
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text('PIN copied to clipboard'),

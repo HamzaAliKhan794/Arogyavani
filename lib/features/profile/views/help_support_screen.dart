@@ -16,12 +16,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   static const List<Map<String, String>> faqs = [
     {
-      'q': 'How does Arogyavani\'s AI Clinical Voice Intake work?',
+      'q': 'How does MediAssist\'s AI Clinical Voice Intake work?',
       'a': 'When you speak into the microphone, our speech engine processes your natural words in Hindi, English or regional languages. It structures your symptoms into standard clinical SOAP sections (Subjective symptoms, HPI narrative, and Provisional Assessment) so your doctor can review your story before your turn.',
     },
     {
       'q': 'Does the AI replace the doctor\'s consultation?',
-      'a': 'Never. Arogyavani\'s summaries are strictly provisional intake notes for doctor review. Only your licensed consulting physician can evaluate vitals, perform physical examinations, confirm diagnoses, and prescribe treatments.',
+      'a': 'Never. MediAssist\'s summaries are strictly provisional intake notes for doctor review. Only your licensed consulting physician can evaluate vitals, perform physical examinations, confirm diagnoses, and prescribe treatments.',
     },
     {
       'q': 'How do I share my health summary with the doctor?',

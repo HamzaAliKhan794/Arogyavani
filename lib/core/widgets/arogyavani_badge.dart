@@ -148,3 +148,6 @@ class ArogyavaniBadge extends StatelessWidget {
     );
   }
 }
+
+/// Backward compatibility and canonical branding alias
+typedef MediAssistBadge = ArogyavaniBadge;

@@ -143,7 +143,7 @@ class _LanguagePreferencesScreenState extends ConsumerState<LanguagePreferencesS
                   Text('Clinical Voice Intake Language', style: AppStyles.heading3.copyWith(fontSize: 15)),
                   const SizedBox(height: 6),
                   Text(
-                    'Choose the primary language you speak when describing symptoms to Arogyavani.',
+                    'Choose the primary language you speak when describing symptoms to MediAssist.',
                     style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary, fontSize: 12),
                   ),
                   const SizedBox(height: 10),

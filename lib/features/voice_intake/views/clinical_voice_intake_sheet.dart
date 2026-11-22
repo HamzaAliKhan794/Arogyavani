@@ -9,6 +9,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../providers/voice_intake_provider.dart';
 import '../widgets/audio_waveform_visualizer.dart';
 import '../widgets/mic_record_button.dart';
+import 'voice_recording_history_sheet.dart';
 
 class ClinicalVoiceIntakeSheet extends ConsumerWidget {
   const ClinicalVoiceIntakeSheet({super.key});
@@ -25,8 +26,11 @@ class ClinicalVoiceIntakeSheet extends ConsumerWidget {
 
   void _handleSubmitIntake(BuildContext context, WidgetRef ref) {
     Navigator.pop(context);
-    // Route to Phase 5's AI Medical Scribe Pipeline
-    context.push(AppRoutes.aiScribe);
+    try {
+      // Route to Phase 5's AI Medical Scribe Pipeline
+      context.push(AppRoutes.aiScribe);
+    } catch (_) {}
+    ref.read(voiceIntakeProvider.notifier).uploadVoiceRecording();
   }
 
   @override
@@ -67,11 +71,11 @@ class ClinicalVoiceIntakeSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
 
-            // Top Actions Row: Re-record (left) & SOAP AI (right)
+            // Top Actions Row: Re-record (left) & History / SOAP AI (right)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                if (status.isCaptured || status.isPlaying || status.isRecording)
+                if (status.isCaptured || status.isPlaying || status.isRecording || status.isPaused)
                   InkWell(
                     onTap: () => notifier.reRecord(),
                     borderRadius: BorderRadius.circular(999),
@@ -101,7 +105,68 @@ class ClinicalVoiceIntakeSheet extends ConsumerWidget {
                   )
                 else
                   const SizedBox(width: 40),
-                ArogyavaniBadge.soapAi(),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InkWell(
+                      onTap: () => VoiceRecordingHistorySheet.show(context),
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.history_rounded, size: 13, color: AppColors.medicalBlue),
+                            const SizedBox(width: 4),
+                            Text(
+                              'History',
+                              style: AppStyles.badgeText.copyWith(
+                                color: AppColors.medicalBlue,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    InkWell(
+                      key: const Key('load_showcase_demo_voice_header_chip'),
+                      onTap: () => notifier.loadShowcaseDemoSample(),
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: const Color(0xFFF59E0B), width: 1),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.bolt_rounded, size: 13, color: Color(0xFFD97706)),
+                            const SizedBox(width: 3),
+                            Text(
+                              'Demo Voice',
+                              style: AppStyles.badgeText.copyWith(
+                                color: const Color(0xFFB45309),
+                                fontWeight: FontWeight.w700,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ArogyavaniBadge.soapAi(),
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -154,13 +219,19 @@ class ClinicalVoiceIntakeSheet extends ConsumerWidget {
             Text(
               status.isRecording
                   ? 'Listening... Speak symptoms, pain levels & duration'
-                  : status.isCaptured
-                      ? 'Recording captured. Preview or submit.'
-                      : status.isPlaying
-                          ? 'Playing back audio recording...'
-                          : status.isError
-                              ? 'Recording interrupted'
-                              : 'Tap microphone below to start speaking',
+                  : status.isPaused
+                      ? 'Recording paused. Tap microphone to resume.'
+                      : status.isCaptured
+                          ? 'Recording captured. Preview or submit.'
+                          : status.isPlaying
+                              ? 'Playing back audio recording...'
+                              : status.isUploading
+                                  ? 'Encrypting & uploading voice intake...'
+                                  : status.isUploaded
+                                      ? 'Upload completed! Preparing AI scribe...'
+                                      : status.isError
+                                          ? 'Recording interrupted'
+                                          : 'Tap microphone below to start speaking',
               style: AppStyles.bodySmall.copyWith(
                 color: status.isRecording
                     ? AppColors.medicalBlue
@@ -173,7 +244,7 @@ class ClinicalVoiceIntakeSheet extends ConsumerWidget {
             const SizedBox(height: 16),
 
             // 7. Coral Error Banner (Image 8 Error State)
-            if (status.isError) ...[
+            if (status.isError || intakeState.errorMessage != null) ...[
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
@@ -200,17 +271,65 @@ class ClinicalVoiceIntakeSheet extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                key: const Key('load_showcase_demo_voice_sample_button'),
+                onPressed: () => notifier.loadShowcaseDemoSample(),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.medicalBlueDark,
+                  backgroundColor: AppColors.medicalBlueSoft.withValues(alpha: 0.5),
+                  side: const BorderSide(color: AppColors.medicalBlue, width: 1.2),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+                ),
+                icon: const Icon(Icons.bolt_rounded, size: 16, color: Color(0xFFF59E0B)),
+                label: const Text(
+                  'Load Demo Voice Sample (Showcase)',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+
+            // Upload Error Banner (if upload failed while in captured state)
+            if (intakeState.uploadError != null && !status.isError) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.coralBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.coralBorder, width: 1),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.cloud_off_rounded, size: 16, color: AppColors.coralError),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        intakeState.uploadError!,
+                        style: AppStyles.bodySmall.copyWith(
+                          color: AppColors.coralError,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 16),
             ],
 
             // 8. Microphone Button or Playback/Submit Controls
-            if (status.isCaptured || status.isPlaying) ...[
+            if (status.isCaptured || status.isPlaying || status.isUploading || status.isUploaded) ...[
               // Audio Playback Preview Bar
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: () => notifier.togglePlayback(),
+                    onPressed: intakeState.isUploading ? null : () => notifier.togglePlayback(),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.medicalBlue,
                       side: const BorderSide(color: AppColors.borderSubtle),
@@ -226,11 +345,23 @@ class ClinicalVoiceIntakeSheet extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 18),
+
+              // Upload progress indicator
+              if (intakeState.isUploading && intakeState.uploadProgress != null) ...[
+                LinearProgressIndicator(
+                  value: intakeState.uploadProgress,
+                  backgroundColor: const Color(0xFFEFF6FF),
+                  valueColor: const AlwaysStoppedAnimation<Color>(AppColors.medicalBlue),
+                ),
+                const SizedBox(height: 10),
+              ],
+
               // Submit CTA Button
               PrimaryButton(
-                text: 'Generate Doctor-Ready Report',
+                text: intakeState.isUploading ? 'Uploading Voice Intake...' : 'Generate Doctor-Ready Report',
+                isLoading: intakeState.isUploading,
                 icon: Icons.auto_awesome_rounded,
-                onPressed: () => _handleSubmitIntake(context, ref),
+                onPressed: intakeState.isUploading ? null : () => _handleSubmitIntake(context, ref),
               ),
             ] else ...[
               // Prominent Circular Microphone Button (Image 8, 9, 10)

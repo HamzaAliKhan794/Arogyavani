@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Clinical Design Tokens for Arogyavani
+/// Clinical Design Tokens for MediAssist
 class AppColors {
   AppColors._();
 

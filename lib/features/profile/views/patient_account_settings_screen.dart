@@ -62,7 +62,7 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
 
   @override
   Widget build(BuildContext context) {
-    final p = ref.watch(profileProvider).patientProfile;
+    final p = ref.watch(profileProvider).effectivePatientProfile;
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
@@ -227,7 +227,7 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
                   children: [
                     SwitchListTile(
                       title: const Text('Biometric / Screen Lock', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                      subtitle: const Text('Require fingerprint or Face Unlock to open Arogyavani', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                      subtitle: const Text('Require fingerprint or Face Unlock to open MediAssist', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
                       value: _biometricLock,
                       activeTrackColor: AppColors.medicalBlue,
                       onChanged: (val) => setState(() => _biometricLock = val),

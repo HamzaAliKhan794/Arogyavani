@@ -41,7 +41,7 @@ class TestOtpBanner extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'DEVELOPMENT MODE TEST OTP',
+                  'SHOWCASE / TEST OTP',
                   style: AppStyles.badgeText.copyWith(
                     color: AppColors.medicalBlueDark,
                     fontWeight: FontWeight.w700,

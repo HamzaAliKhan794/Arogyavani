@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/global_state_views.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../models/medical_history_model.dart';
 import '../providers/profile_provider.dart';
 
 class PatientProfileScreen extends ConsumerWidget {
@@ -15,7 +17,72 @@ class PatientProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(profileProvider);
-    final p = state.patientProfile;
+    final authState = ref.watch(authProvider);
+
+    // If real auth mode and profile not yet loaded, trigger fetch
+    if (!state.isMock &&
+        authState.isAuthenticated &&
+        state.patientProfile == null &&
+        !state.isLoadingProfile &&
+        state.profileError == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(profileProvider.notifier).loadPatientProfile();
+        ref.read(profileProvider.notifier).loadMedicalHistory();
+      });
+    }
+
+    if (!state.isMock && state.isLoadingProfile && state.patientProfile == null) {
+      return Scaffold(
+        backgroundColor: AppColors.scaffoldBackground,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => context.pop(),
+          ),
+          title: Text('My Health Profile', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+        ),
+        body: const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text(
+                'Loading health profile from MediAssist...',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (!state.isMock && state.profileError != null && state.patientProfile == null) {
+      return Scaffold(
+        backgroundColor: AppColors.scaffoldBackground,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => context.pop(),
+          ),
+          title: Text('My Health Profile', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ArogyavaniErrorView(
+              message: state.profileError!,
+              onRetry: () {
+                ref.read(profileProvider.notifier).loadPatientProfile();
+                ref.read(profileProvider.notifier).loadMedicalHistory();
+              },
+            ),
+          ),
+        ),
+      );
+    }
+
+    final p = state.effectivePatientProfile;
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
@@ -203,6 +270,116 @@ class PatientProfileScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
+
+              // Active Medical History Card
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.cardSurface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.borderSubtle),
+                  boxShadow: AppStyles.cardShadow,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.medical_services_outlined, color: AppColors.medicalBlue, size: 20),
+                            const SizedBox(width: 8),
+                            Text('Medical History', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                          ],
+                        ),
+                        TextButton.icon(
+                          onPressed: () => _showMedicalHistoryDialog(context, ref, existing: state.medicalHistory),
+                          icon: Icon(
+                            state.medicalHistory != null ? Icons.edit_outlined : Icons.add_circle_outline_rounded,
+                            size: 16,
+                          ),
+                          label: Text(
+                            state.medicalHistory != null ? 'Edit' : 'Add Entry',
+                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (state.isLoadingMedicalHistory)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(12),
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        ),
+                      )
+                    else if (state.medicalHistory != null) ...[
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: AppColors.medicalBlueSoft,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              MedicalHistoryCategories.getDisplayName(state.medicalHistory!.category),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.medicalBlue,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          if (state.medicalHistory!.severity != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: AppColors.amberBg,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                MedicalHistorySeverities.getDisplayName(state.medicalHistory!.severity),
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.amberWarning,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        state.medicalHistory!.title,
+                        style: AppStyles.heading2.copyWith(fontSize: 15.5),
+                      ),
+                      if (state.medicalHistory!.description != null && state.medicalHistory!.description!.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          state.medicalHistory!.description!,
+                          style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                        ),
+                      ],
+                      if (state.medicalHistory!.onsetDate != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Diagnosed: ${DateFormat('dd MMM yyyy').format(state.medicalHistory!.onsetDate!)}',
+                          style: AppStyles.bodySmall.copyWith(fontSize: 11, color: AppColors.textMuted),
+                        ),
+                      ],
+                    ] else ...[
+                      Text(
+                        'No active medical history recorded on file.',
+                        style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
               const SizedBox(height: 20),
 
               // Menu Settings Section
@@ -282,7 +459,7 @@ class PatientProfileScreen extends ConsumerWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Sign Out of Arogyavani',
+                          'Sign Out of MediAssist',
                           style: AppStyles.bodyMedium.copyWith(
                             color: AppColors.coralError,
                             fontWeight: FontWeight.w700,
@@ -388,6 +565,308 @@ class _SettingsMenuTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+Future<void> _showMedicalHistoryDialog(
+  BuildContext context,
+  WidgetRef ref, {
+  MedicalHistoryModel? existing,
+}) async {
+  await showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => _MedicalHistoryEntryDialog(existing: existing, ref: ref),
+  );
+}
+
+class _MedicalHistoryEntryDialog extends StatefulWidget {
+  final MedicalHistoryModel? existing;
+  final WidgetRef ref;
+
+  const _MedicalHistoryEntryDialog({
+    this.existing,
+    required this.ref,
+  });
+
+  @override
+  State<_MedicalHistoryEntryDialog> createState() => _MedicalHistoryEntryDialogState();
+}
+
+class _MedicalHistoryEntryDialogState extends State<_MedicalHistoryEntryDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late String _category;
+  late final TextEditingController _titleController;
+  late final TextEditingController _descriptionController;
+  String? _severity;
+  DateTime? _onsetDate;
+  late bool _isActive;
+  String? _errorMessage;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final item = widget.existing;
+    _category = item?.category ?? MedicalHistoryCategories.chronicCondition;
+    _titleController = TextEditingController(text: item?.title ?? '');
+    _descriptionController = TextEditingController(text: item?.description ?? '');
+    _severity = item?.severity;
+    _onsetDate = item?.onsetDate;
+    _isActive = item?.isActive ?? true;
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    final payload = MedicalHistoryCreateUpdate(
+      category: _category,
+      title: _titleController.text.trim(),
+      description: _descriptionController.text.trim().isEmpty ? null : _descriptionController.text.trim(),
+      severity: _severity,
+      onsetDate: _onsetDate,
+      isActive: _isActive,
+    );
+
+    final success = await widget.ref.read(profileProvider.notifier).saveMedicalHistory(
+          payload,
+          historyId: widget.existing?.id,
+        );
+
+    if (!mounted) return;
+
+    if (success) {
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.existing != null
+                ? 'Medical history record updated successfully.'
+                : 'Medical history record saved successfully.',
+          ),
+          backgroundColor: AppColors.emeraldSuccess,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else {
+      final error = widget.ref.read(profileProvider).medicalHistoryError ??
+          'Failed to save medical history. Please verify your inputs and try again.';
+      setState(() {
+        _isSubmitting = false;
+        _errorMessage = error;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(
+        widget.existing != null ? 'Edit Medical History' : 'Add Medical History',
+        style: AppStyles.heading3.copyWith(fontSize: 18),
+      ),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_errorMessage != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFECACA)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.error_outline_rounded, color: AppColors.coralError, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _errorMessage!,
+                            style: const TextStyle(fontSize: 12, color: AppColors.coralError),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                // Category
+                const Text('Category', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                DropdownButtonFormField<String>(
+                  initialValue: _category,
+                  decoration: InputDecoration(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  items: MedicalHistoryCategories.all.map((cat) {
+                    return DropdownMenuItem(
+                      value: cat,
+                      child: Text(MedicalHistoryCategories.getDisplayName(cat), style: const TextStyle(fontSize: 13.5)),
+                    );
+                  }).toList(),
+                  onChanged: (val) {
+                    if (val != null) setState(() => _category = val);
+                  },
+                ),
+                const SizedBox(height: 12),
+
+                // Title
+                const Text('Condition / Record Title *', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _titleController,
+                  decoration: InputDecoration(
+                    hintText: 'e.g. Hypertension, Penicillin Allergy',
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) {
+                      return 'Please enter a title or condition name';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+
+                // Description
+                const Text('Clinical Notes / Details', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _descriptionController,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    hintText: 'Optional notes, reaction triggers, or treatment',
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Severity
+                const Text('Severity (Optional)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                DropdownButtonFormField<String?>(
+                  initialValue: _severity,
+                  decoration: InputDecoration(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('Unspecified', style: TextStyle(fontSize: 13.5, color: AppColors.textMuted)),
+                    ),
+                    ...MedicalHistorySeverities.all.map((sev) {
+                      return DropdownMenuItem<String?>(
+                        value: sev,
+                        child: Text(MedicalHistorySeverities.getDisplayName(sev), style: const TextStyle(fontSize: 13.5)),
+                      );
+                    }),
+                  ],
+                  onChanged: (val) => setState(() => _severity = val),
+                ),
+                const SizedBox(height: 12),
+
+                // Onset / Diagnosis Date
+                const Text('Diagnosis / Onset Date', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                InkWell(
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _onsetDate ?? DateTime.now(),
+                      firstDate: DateTime(1900),
+                      lastDate: DateTime.now(),
+                    );
+                    if (picked != null) setState(() => _onsetDate = picked);
+                  },
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppColors.borderSubtle, width: 1.2),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.calendar_today_outlined, size: 16, color: AppColors.medicalBlue),
+                        const SizedBox(width: 8),
+                        Text(
+                          _onsetDate != null
+                              ? DateFormat('dd MMM yyyy').format(_onsetDate!)
+                              : 'Select date (optional)',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: _onsetDate != null ? AppColors.textPrimary : AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Active Switch
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Condition is Active', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    Switch(
+                      value: _isActive,
+                      activeThumbColor: AppColors.medicalBlue,
+                      onChanged: (val) => setState(() => _isActive = val),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _isSubmitting ? null : _submit,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.medicalBlue,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          child: _isSubmitting
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                )
+              : const Text('Save'),
+        ),
+      ],
     );
   }
 }

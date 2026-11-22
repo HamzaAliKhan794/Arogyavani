@@ -54,9 +54,9 @@ void main() {
     expect(find.text(AppStrings.stepSummary), findsOneWidget);
     expect(find.text(AppStrings.stepDoctor), findsOneWidget);
 
-    // 6. Explore Arogyavani Section
+    // 6. Explore MediAssist Section
     expect(find.byType(ExploreServicesSection), findsOneWidget);
-    expect(find.text('Explore Arogyavani'), findsOneWidget);
+    expect(find.text('Explore MediAssist'), findsOneWidget);
     expect(find.text('Find Doctors'), findsOneWidget);
     expect(find.text('Hospitals'), findsOneWidget);
     expect(find.text('Govt Schemes'), findsOneWidget);
@@ -126,19 +126,19 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.text('Explore Arogyavani'),
+      find.text('Explore MediAssist'),
       100,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Find Doctors'), findsOneWidget);
 
     // Tap accordion header to collapse
-    await tester.tap(find.text('Explore Arogyavani'));
+    await tester.tap(find.text('Explore MediAssist'));
     await tester.pumpAndSettle();
     expect(find.text('Find Doctors'), findsNothing);
 
     // Tap again to re-expand
-    await tester.tap(find.text('Explore Arogyavani'));
+    await tester.tap(find.text('Explore MediAssist'));
     await tester.pumpAndSettle();
     expect(find.text('Find Doctors'), findsOneWidget);
   });

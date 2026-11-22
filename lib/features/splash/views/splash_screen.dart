@@ -1,19 +1,22 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
+import '../../auth/models/auth_state.dart';
+import '../../auth/providers/auth_provider.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _fadeAnimation;
   late final Animation<double> _scaleAnimation;
@@ -43,12 +46,25 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
     // Automatic smooth navigation
     _navigationTimer = Timer(const Duration(milliseconds: 1400), () {
+      _timerElapsed = true;
       _navigateToNext();
     });
   }
 
+  bool _timerElapsed = false;
+
   void _navigateToNext() {
-    if (mounted) {
+    if (!mounted || !_timerElapsed) return;
+
+    final authState = ref.read(authProvider);
+    // If still in the process of restoring session, wait for it to settle
+    if (authState.status == AuthStatus.restoringSession) {
+      return;
+    }
+
+    if (authState.isAuthenticated) {
+      context.go(AppRoutes.patientDashboard);
+    } else {
       context.go(AppRoutes.roleSelection);
     }
   }
@@ -62,8 +78,20 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
+    // Listen for auth state changes so if session restoration finishes after timer, navigate immediately
+    ref.listen<AuthState>(authProvider, (previous, next) {
+      if (_timerElapsed &&
+          previous?.status == AuthStatus.restoringSession &&
+          next.status != AuthStatus.restoringSession) {
+        _navigateToNext();
+      }
+    });
+
     return GestureDetector(
-      onTap: _navigateToNext, // Allow user to tap anywhere to bypass splash
+      onTap: () {
+        _timerElapsed = true;
+        _navigateToNext();
+      },
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBackground,
         body: SafeArea(

@@ -182,7 +182,7 @@ class _CameraScanViewfinderState extends State<CameraScanViewfinder> with Single
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: () => widget.onCodeScanned('arogyavani://session/SES-9955-4892?pin=AV-4892&token=Token%20%2312'),
+                  onPressed: () => widget.onCodeScanned('mediassist://session/SES-9955-4892?pin=AV-4892&token=Token%20%2312'),
                   icon: const Icon(Icons.qr_code_2_rounded, size: 18),
                   label: const Text('Simulate Scan: HAMZALI KHAN (Token #12)'),
                   style: FilledButton.styleFrom(

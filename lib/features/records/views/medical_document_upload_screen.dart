@@ -110,7 +110,7 @@ class _MedicalDocumentUploadScreenState extends ConsumerState<MedicalDocumentUpl
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Supported formats: PDF, JPG, PNG, DICOM\nMaximum file size: 25 MB',
+                      'Supported formats: PDF, JPG, PNG\nMaximum file size: 10 MB',
                       style: AppStyles.bodySmall.copyWith(
                         color: AppColors.textSecondary,
                         fontSize: 12.5,

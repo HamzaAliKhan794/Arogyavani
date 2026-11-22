@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/widgets/global_state_views.dart';
 import '../../../core/widgets/security_lock_footer.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../models/medical_record_model.dart';
 import '../providers/medical_records_provider.dart';
 import '../widgets/document_item_card.dart';
 import '../widgets/lab_report_card.dart';
@@ -19,6 +22,18 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(medicalRecordsProvider);
     final notifier = ref.read(medicalRecordsProvider.notifier);
+    final authState = ref.watch(authProvider);
+
+    // In real auth mode, if documents have not been loaded yet, trigger load
+    if (!state.isMock &&
+        authState.isAuthenticated &&
+        state.apiDocuments.isEmpty &&
+        !state.isLoadingDocuments &&
+        state.documentsError == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(medicalRecordsProvider.notifier).loadDocuments();
+      });
+    }
 
     // Calculate category counts
     final Map<String, int> counts = <String, int>{
@@ -72,7 +87,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
           children: [
             Text('Medical Records', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
-              'Arogyavani Health Vault · ${counts['All']} Records',
+              'MediAssist Health Vault · ${counts['All']} Records',
               style: AppStyles.bodySmall.copyWith(
                 color: AppColors.medicalBlue,
                 fontSize: 11.5,
@@ -229,7 +244,22 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
 
                   // Section: Uploaded Documents
                   if (state.selectedCategory == 'All' || state.selectedCategory == 'Uploaded Docs') ...[
-                    if (filteredDocuments.isNotEmpty) ...[
+                    if (state.isLoadingDocuments && filteredDocuments.isEmpty) ...[
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: CircularProgressIndicator(),
+                        ),
+                      ),
+                    ] else if (state.documentsError != null && filteredDocuments.isEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: ArogyavaniErrorView(
+                          message: state.documentsError!,
+                          onRetry: () => notifier.loadDocuments(),
+                        ),
+                      ),
+                    ] else if (filteredDocuments.isNotEmpty) ...[
                       _SectionHeader(
                         title: 'Uploaded Documents & Scans',
                         count: filteredDocuments.length,
@@ -241,9 +271,20 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
                             child: DocumentItemCard(
                               document: d,
                               onPreview: () => _showDocumentPreviewModal(context, d),
-                              onDownload: () => _showDownloadToast(context, d.title),
+                              onDownload: () => _handleDownload(context, ref, d),
+                              onDelete: () => _confirmDeleteDocument(context, ref, d),
                             ),
                           )),
+                    ] else if (state.selectedCategory == 'Uploaded Docs') ...[
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: ArogyavaniEmptyState(
+                          icon: Icons.folder_open_rounded,
+                          title: 'No Documents Uploaded Yet',
+                          description:
+                              'Upload your lab reports, prescriptions, or imaging scans to keep them encrypted and accessible anytime.',
+                        ),
+                      ),
                     ],
                   ],
 
@@ -427,6 +468,102 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
         duration: const Duration(seconds: 2),
       ),
     );
+  }
+
+  Future<void> _handleDownload(BuildContext context, WidgetRef ref, MedicalDocument doc) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Requesting secure download link for "${doc.title}"...'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+
+    final download = await ref.read(medicalRecordsProvider.notifier).getDownloadUrl(doc.id);
+    if (!context.mounted) return;
+
+    if (download != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Signed download link ready (valid for ${download.expiresInSeconds ~/ 60} mins)'),
+          backgroundColor: AppColors.emeraldSuccess,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    } else {
+      final error = ref.read(medicalRecordsProvider).documentsError ?? 'Failed to generate download link.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error),
+          backgroundColor: AppColors.coralError,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmDeleteDocument(BuildContext context, WidgetRef ref, MedicalDocument doc) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: const BoxDecoration(
+                color: Color(0xFFFEE2E2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.delete_outline_rounded, color: AppColors.coralError, size: 20),
+            ),
+            const SizedBox(width: 12),
+            const Text('Delete Document', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          ],
+        ),
+        content: Text(
+          'Are you sure you want to permanently delete "${doc.title}" from your MediAssist Health Vault? This action cannot be undone.',
+          style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary, height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.coralError,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && context.mounted) {
+      final success = await ref.read(medicalRecordsProvider.notifier).deleteDocument(doc.id);
+      if (!context.mounted) return;
+
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('"${doc.title}" deleted successfully.'),
+            backgroundColor: AppColors.emeraldSuccess,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } else {
+        final error = ref.read(medicalRecordsProvider).deleteError ?? 'Failed to delete document.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error),
+            backgroundColor: AppColors.coralError,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   void _showReminderToast(BuildContext context, String medName) {

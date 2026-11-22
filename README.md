@@ -1,7 +1,7 @@
-# Arogyavani (आरोग्यवाणी)
+# MediAssist
 ### AI-Powered Clinical Voice Intake & Smart OPD Consultation System
 
-A modern, ABDM-aligned cross-platform healthcare application built with **Flutter**, **Riverpod 3.x**, and **GoRouter**. Arogyavani bridges the patient-doctor communication gap in busy outpatient departments (OPDs) by converting natural multilingual patient voice input into doctor-ready clinical SOAP notes, managing encrypted digital health records, and enabling secure, time-limited QR access sharing.
+A modern, ABDM-aligned cross-platform healthcare application built with **Flutter**, **Riverpod 3.x**, and **GoRouter**. MediAssist bridges the patient-doctor communication gap in busy outpatient departments (OPDs) by converting natural multilingual patient voice input into doctor-ready clinical SOAP notes, managing encrypted digital health records, and enabling secure, time-limited QR access sharing.
 
 ---
 

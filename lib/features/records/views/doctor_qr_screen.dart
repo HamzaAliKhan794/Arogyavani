@@ -6,19 +6,66 @@ import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/dev_mode_banner.dart';
 import '../models/medical_record_model.dart';
+import '../models/patient_share_model.dart';
 import '../providers/medical_records_provider.dart';
+import '../providers/patient_share_provider.dart';
 import '../widgets/qr_code_display.dart';
 
 class DoctorQrScreen extends ConsumerWidget {
   const DoctorQrScreen({super.key});
+
+  Future<void> _handleRevoke(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Revoke Doctor Access?'),
+        content: const Text(
+          'Are you sure you want to revoke doctor access? '
+          'This action will immediately terminate active consultation sessions and invalidate the QR code.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.coralError),
+            child: const Text('Revoke Access'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+    if (!context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final shareState = ref.read(patientShareProvider);
+    if (shareState.activeCreatedShare != null) {
+      await ref.read(patientShareProvider.notifier).revokeShare(shareState.activeCreatedShare!.id);
+    }
+    ref.read(medicalRecordsProvider.notifier).revokeSession();
+
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Doctor access pass terminated immediately.'),
+        backgroundColor: AppColors.coralError,
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(medicalRecordsProvider);
     final session = state.activeShareSession;
     final notifier = ref.read(medicalRecordsProvider.notifier);
-    final isRevoked = session.status == ShareSessionStatus.revoked;
-    final isExpired = session.isExpired;
+    final shareState = ref.watch(patientShareProvider);
+    final activeShare = shareState.activeCreatedShare;
+    final isRevoked = (activeShare?.status == ShareStatuses.revoked) ||
+        session.status == ShareSessionStatus.revoked;
+    final isExpired = (activeShare?.isExpired ?? false) || session.isExpired;
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
@@ -64,8 +111,9 @@ class DoctorQrScreen extends ConsumerWidget {
               // Production QR Display Widget
               QrCodeDisplay(
                 session: session,
+                realQrToken: shareState.activeQrToken,
                 onConfigureTap: () => context.push(AppRoutes.shareConfiguration),
-                onRevokeTap: () => notifier.revokeSession(),
+                onRevokeTap: () => _handleRevoke(context, ref),
               ),
               const SizedBox(height: 20),
 
@@ -127,20 +175,17 @@ class DoctorQrScreen extends ConsumerWidget {
                 )
               else
                 OutlinedButton.icon(
-                  onPressed: () {
-                    notifier.revokeSession();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Doctor access pass terminated immediately.'),
-                        backgroundColor: AppColors.coralError,
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.block_rounded, size: 16, color: AppColors.coralError),
-                  label: const Text(
-                    'Revoke Doctor Access Now',
-                    style: TextStyle(color: AppColors.coralError, fontWeight: FontWeight.w600, fontSize: 13),
+                  onPressed: shareState.isRevoking ? null : () => _handleRevoke(context, ref),
+                  icon: shareState.isRevoking
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.coralError),
+                        )
+                      : const Icon(Icons.block_rounded, size: 16, color: AppColors.coralError),
+                  label: Text(
+                    shareState.isRevoking ? 'Revoking Access...' : 'Revoke Doctor Access Now',
+                    style: const TextStyle(color: AppColors.coralError, fontWeight: FontWeight.w600, fontSize: 13),
                   ),
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: Color(0xFFFECACA), width: 1.2),

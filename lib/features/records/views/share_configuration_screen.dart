@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../models/patient_share_model.dart';
 import '../providers/medical_records_provider.dart';
+import '../providers/patient_share_provider.dart';
 
 class ShareConfigurationScreen extends ConsumerStatefulWidget {
   const ShareConfigurationScreen({super.key});
@@ -21,6 +23,9 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
   late bool _shareRx;
   late bool _shareDocs;
   late int _durationMinutes;
+  bool _hasConsent = true;
+  late TextEditingController _pinController;
+  final String _doctorId = '00000000-0000-0000-0000-000000000001';
 
   @override
   void initState() {
@@ -33,9 +38,59 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
     _shareRx = session.sharePrescriptions;
     _shareDocs = session.shareUploadedDocuments;
     _durationMinutes = session.totalDuration.inMinutes;
+    _pinController = TextEditingController();
   }
 
-  void _handleSaveConfig() {
+  @override
+  void dispose() {
+    _pinController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleSaveConfig() async {
+    if (!_hasConsent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please check consent authorization before generating QR pass.'),
+          backgroundColor: AppColors.coralError,
+          duration: Duration(seconds: 3),
+        ),
+      );
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+
+    // Derive allowed clinical categories and scope
+    final categories = <String>[];
+    if (_shareSoap) categories.add('clinical_summaries');
+    if (_shareComplaints || _shareVisits) categories.add('medical_history');
+    if (_shareRx) categories.add('prescriptions');
+    if (_shareLabs) categories.add('lab_reports');
+    if (_shareDocs) categories.add('documents');
+
+    final allowedCategories = categories.isEmpty ? ['all'] : categories;
+    String shareScope = ShareScopes.fullSummary;
+    if (_shareRx && !_shareSoap && !_shareComplaints && !_shareVisits && !_shareLabs && !_shareDocs) {
+      shareScope = ShareScopes.prescriptionsOnly;
+    } else if (_shareLabs && !_shareSoap && !_shareComplaints && !_shareVisits && !_shareRx && !_shareDocs) {
+      shareScope = ShareScopes.labReportsOnly;
+    }
+
+    final rawPin = _pinController.text.trim();
+    final pin = rawPin.isNotEmpty ? rawPin : null;
+
+    // Create share in PatientShareProvider
+    await ref.read(patientShareProvider.notifier).createShare(
+          doctorId: _doctorId,
+          shareScope: shareScope,
+          allowedCategories: allowedCategories,
+          purposeOfAccess: ConsentPurposes.consultation,
+          pin: pin,
+          consentConfirmed: _hasConsent,
+        );
+
+    // Also update legacy local session for test compatibility
     ref.read(medicalRecordsProvider.notifier).configureShareOptions(
           shareSoapSummary: _shareSoap,
           shareChiefComplaints: _shareComplaints,
@@ -46,7 +101,19 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
           duration: Duration(minutes: _durationMinutes),
         );
 
-    ScaffoldMessenger.of(context).showSnackBar(
+    final shareState = ref.read(patientShareProvider);
+    if (shareState.createError != null && mounted) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(shareState.createError!),
+          backgroundColor: AppColors.coralError,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+      return;
+    }
+
+    messenger.showSnackBar(
       SnackBar(
         content: Text('Doctor permissions updated for $_durationMinutes minutes.'),
         backgroundColor: AppColors.primaryTeal,
@@ -54,7 +121,9 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
       ),
     );
 
-    context.pop();
+    if (mounted) {
+      context.pop();
+    }
   }
 
   @override
@@ -176,6 +245,72 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
                       description: 'Allows hospital care team periodic record access for 24h',
                       isSelected: _durationMinutes == 1440,
                       onTap: () => setState(() => _durationMinutes = 1440),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Section 3: Optional Security PIN
+                    Text('Optional Security PIN (4-8 Digits):', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _pinController,
+                      keyboardType: TextInputType.number,
+                      maxLength: 8,
+                      obscureText: true,
+                      decoration: InputDecoration(
+                        hintText: 'Enter 4-8 digit access PIN (optional)',
+                        prefixIcon: const Icon(Icons.lock_outline, size: 18),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Section 4: DPDP Consent & Authorization
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: _hasConsent ? const Color(0xFFEFF6FF) : const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: _hasConsent ? const Color(0xFFDBEAFE) : const Color(0xFFFECACA),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Checkbox(
+                            value: _hasConsent,
+                            activeColor: AppColors.medicalBlue,
+                            onChanged: (val) => setState(() => _hasConsent = val ?? false),
+                          ),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setState(() => _hasConsent = !_hasConsent),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'DPDP Clinical Consent Confirmation',
+                                    style: AppStyles.bodySmall.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'I authorize the verified consulting physician to access my selected health data exclusively for clinical consultation in compliance with India DPDP Act guidelines.',
+                                    style: AppStyles.bodySmall.copyWith(
+                                      fontSize: 11.5,
+                                      color: AppColors.textSecondary,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 20),
                   ],

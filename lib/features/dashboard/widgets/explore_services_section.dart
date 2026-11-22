@@ -52,7 +52,7 @@ class ExploreServicesSection extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Explore Arogyavani',
+                          'Explore MediAssist',
                           style: AppStyles.heading3.copyWith(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,

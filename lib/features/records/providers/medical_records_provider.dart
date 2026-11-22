@@ -1,7 +1,38 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_config.dart';
+import '../../../core/network/api_exception.dart';
+import '../../auth/models/auth_state.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../data/api_document_remote_data_source.dart';
+import '../data/document_remote_data_source.dart';
+import '../data/document_repository.dart';
+import '../data/fake_document_remote_data_source.dart';
+import '../models/api_document_model.dart';
 import '../models/medical_record_model.dart';
+import '../services/document_file_service.dart';
+
+/// Provider for the remote medical documents data source.
+final documentRemoteDataSourceProvider = Provider<DocumentRemoteDataSource>((ref) {
+  if (ApiConfig.isMockAuthEnabled) {
+    return FakeDocumentRemoteDataSource();
+  }
+  final client = ref.watch(apiClientProvider);
+  return ApiDocumentRemoteDataSource(apiClient: client);
+});
+
+/// Provider for the medical documents repository.
+final documentRepositoryProvider = Provider<DocumentRepository>((ref) {
+  final remote = ref.watch(documentRemoteDataSourceProvider);
+  final authRepo = ref.watch(authRepositoryProvider);
+  return DocumentRepository(
+    remoteDataSource: remote,
+    authRepository: authRepo,
+  );
+});
 
 /// Draft document being prepared for upload
 @immutable
@@ -17,6 +48,10 @@ class UploadDraft {
   final List<String> tags;
   final String? notes;
   final bool isUploading;
+  final Uint8List? fileBytes;
+  final int? fileSizeBytes;
+  final String? mimeType;
+  final String? consultationId;
 
   const UploadDraft({
     this.title = '',
@@ -30,7 +65,13 @@ class UploadDraft {
     this.tags = const [],
     this.notes,
     this.isUploading = false,
+    this.fileBytes,
+    this.fileSizeBytes,
+    this.mimeType,
+    this.consultationId,
   });
+
+  bool get hasFile => fileBytes != null && fileBytes!.isNotEmpty;
 
   UploadDraft copyWith({
     String? title,
@@ -44,6 +85,10 @@ class UploadDraft {
     List<String>? tags,
     String? notes,
     bool? isUploading,
+    Uint8List? fileBytes,
+    int? fileSizeBytes,
+    String? mimeType,
+    String? consultationId,
   }) {
     return UploadDraft(
       title: title ?? this.title,
@@ -57,6 +102,10 @@ class UploadDraft {
       tags: tags ?? this.tags,
       notes: notes ?? this.notes,
       isUploading: isUploading ?? this.isUploading,
+      fileBytes: fileBytes ?? this.fileBytes,
+      fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
+      mimeType: mimeType ?? this.mimeType,
+      consultationId: consultationId ?? this.consultationId,
     );
   }
 }
@@ -72,6 +121,16 @@ class MedicalRecordsState {
   final UploadDraft uploadDraft;
   final String selectedCategory; // "All", "Visits", "Labs", "Prescriptions", "Uploads"
   final String searchQuery;
+  final bool isLoadingDocuments;
+  final String? documentsError;
+  final bool isUploading;
+  final double? uploadProgress;
+  final String? uploadError;
+  final bool isDeleting;
+  final String? deleteError;
+  final List<ApiMedicalDocument> apiDocuments;
+  final ApiMedicalDocumentDownload? activeDownload;
+  final bool isMock;
 
   const MedicalRecordsState({
     required this.opdVisits,
@@ -82,6 +141,16 @@ class MedicalRecordsState {
     required this.uploadDraft,
     this.selectedCategory = 'All',
     this.searchQuery = '',
+    this.isLoadingDocuments = false,
+    this.documentsError,
+    this.isUploading = false,
+    this.uploadProgress,
+    this.uploadError,
+    this.isDeleting = false,
+    this.deleteError,
+    this.apiDocuments = const [],
+    this.activeDownload,
+    this.isMock = false,
   });
 
   MedicalRecordsState copyWith({
@@ -93,6 +162,21 @@ class MedicalRecordsState {
     UploadDraft? uploadDraft,
     String? selectedCategory,
     String? searchQuery,
+    bool? isLoadingDocuments,
+    String? documentsError,
+    bool clearDocumentsError = false,
+    bool? isUploading,
+    double? uploadProgress,
+    bool clearUploadProgress = false,
+    String? uploadError,
+    bool clearUploadError = false,
+    bool? isDeleting,
+    String? deleteError,
+    bool clearDeleteError = false,
+    List<ApiMedicalDocument>? apiDocuments,
+    ApiMedicalDocumentDownload? activeDownload,
+    bool clearActiveDownload = false,
+    bool? isMock,
   }) {
     return MedicalRecordsState(
       opdVisits: opdVisits ?? this.opdVisits,
@@ -103,6 +187,16 @@ class MedicalRecordsState {
       uploadDraft: uploadDraft ?? this.uploadDraft,
       selectedCategory: selectedCategory ?? this.selectedCategory,
       searchQuery: searchQuery ?? this.searchQuery,
+      isLoadingDocuments: isLoadingDocuments ?? this.isLoadingDocuments,
+      documentsError: clearDocumentsError ? null : (documentsError ?? this.documentsError),
+      isUploading: isUploading ?? this.isUploading,
+      uploadProgress: clearUploadProgress ? null : (uploadProgress ?? this.uploadProgress),
+      uploadError: clearUploadError ? null : (uploadError ?? this.uploadError),
+      isDeleting: isDeleting ?? this.isDeleting,
+      deleteError: clearDeleteError ? null : (deleteError ?? this.deleteError),
+      apiDocuments: apiDocuments ?? this.apiDocuments,
+      activeDownload: clearActiveDownload ? null : (activeDownload ?? this.activeDownload),
+      isMock: isMock ?? this.isMock,
     );
   }
 }
@@ -112,17 +206,35 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
 
   @override
   MedicalRecordsState build() {
+    final isMock = ApiConfig.isMockAuthEnabled;
+
+    ref.listen<AuthState>(authProvider, (previous, next) {
+      if (!isMock && next.isAuthenticated && !(previous?.isAuthenticated ?? false)) {
+        loadDocuments();
+      } else if (!next.isAuthenticated && (previous?.isAuthenticated ?? false)) {
+        state = state.copyWith(
+          apiDocuments: const [],
+          uploadedDocuments: isMock ? _initialDocuments : const [],
+          clearDocumentsError: true,
+          clearUploadError: true,
+          clearDeleteError: true,
+        );
+      }
+    });
+
     ref.onDispose(() {
       _countdownTimer?.cancel();
     });
     _startTimer();
+
     return MedicalRecordsState(
       opdVisits: _initialVisits,
       labReports: _initialLabs,
       prescriptions: _initialPrescriptions,
-      uploadedDocuments: _initialDocuments,
+      uploadedDocuments: isMock ? _initialDocuments : const [],
       activeShareSession: _createDefaultShareSession(),
       uploadDraft: UploadDraft(documentDate: DateTime.now()),
+      isMock: isMock,
     );
   }
 
@@ -196,18 +308,90 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
     String? defaultTitle,
     DocumentCategory? defaultCategory,
   }) {
+    final mime = ApiDocumentMimeTypes.getMimeTypeFromFilename(fileName);
+    final sample = DocumentFileService.createSampleFile(
+      filename: fileName,
+      mimeType: mime,
+    );
+
     state = state.copyWith(
       uploadDraft: state.uploadDraft.copyWith(
         fileName: fileName,
         fileType: fileType,
         fileSize: fileSize,
+        fileBytes: sample.bytes,
+        fileSizeBytes: sample.sizeBytes,
+        mimeType: mime,
         title: defaultTitle ?? state.uploadDraft.title,
         category: defaultCategory ?? state.uploadDraft.category,
       ),
+      clearUploadError: true,
     );
   }
 
-  /// Finalize saving draft to document records
+  /// Sets a concrete selected document file into the draft state.
+  void setDraftFile(SelectedDocumentFile file) {
+    state = state.copyWith(
+      uploadDraft: state.uploadDraft.copyWith(
+        fileName: file.filename,
+        fileType: file.fileType,
+        fileSize: file.formattedSize,
+        fileBytes: file.bytes,
+        fileSizeBytes: file.sizeBytes,
+        mimeType: file.mimeType,
+      ),
+      clearUploadError: true,
+    );
+  }
+
+  /// Loads documents from the FastAPI backend.
+  Future<bool> loadDocuments({String? category, bool force = false}) async {
+    if (state.isLoadingDocuments && !force) return false;
+
+    final isMock = state.isMock;
+
+    if (isMock) {
+      state = state.copyWith(
+        uploadedDocuments: _initialDocuments,
+        isLoadingDocuments: false,
+        clearDocumentsError: true,
+      );
+      return true;
+    }
+
+    state = state.copyWith(
+      isLoadingDocuments: true,
+      clearDocumentsError: true,
+    );
+
+    try {
+      final repo = ref.read(documentRepositoryProvider);
+      final list = await repo.listDocuments(category: category);
+      final uiDocs = list.items.map((d) => d.toMedicalDocument()).toList();
+
+      state = state.copyWith(
+        apiDocuments: list.items,
+        uploadedDocuments: uiDocs,
+        isLoadingDocuments: false,
+        clearDocumentsError: true,
+      );
+      return true;
+    } on ApiException catch (e) {
+      state = state.copyWith(
+        isLoadingDocuments: false,
+        documentsError: e.message,
+      );
+      return false;
+    } catch (_) {
+      state = state.copyWith(
+        isLoadingDocuments: false,
+        documentsError: 'Unable to connect to MediAssist backend to load documents.',
+      );
+      return false;
+    }
+  }
+
+  /// Finalize saving draft to document records (Offline / Mock fallback)
   void saveDraftToRecords() {
     final draft = state.uploadDraft;
     final newDoc = MedicalDocument(
@@ -215,7 +399,7 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
       title: draft.title.isNotEmpty ? draft.title : (draft.fileName.isNotEmpty ? draft.fileName : 'Uploaded Health Record'),
       category: draft.category,
       doctorOrLab: draft.doctorOrLab.isNotEmpty ? draft.doctorOrLab : 'Self Uploaded',
-      hospitalOrClinic: draft.hospitalOrClinic.isNotEmpty ? draft.hospitalOrClinic : 'Arogyavani Vault',
+      hospitalOrClinic: draft.hospitalOrClinic.isNotEmpty ? draft.hospitalOrClinic : 'MediAssist Vault',
       documentDate: draft.documentDate,
       uploadDate: DateTime.now(),
       fileSize: draft.fileSize,
@@ -228,6 +412,172 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
       uploadedDocuments: [newDoc, ...state.uploadedDocuments],
       uploadDraft: UploadDraft(documentDate: DateTime.now()),
     );
+  }
+
+  /// Uploads the current draft document to the real backend with pre-upload validation.
+  Future<bool> uploadDraftDocument() async {
+    final draft = state.uploadDraft;
+    if (state.isUploading) return false;
+
+    // Resolve bytes and metadata
+    final filename = draft.fileName.isNotEmpty ? draft.fileName : 'unnamed_document.pdf';
+    final mime = draft.mimeType ?? ApiDocumentMimeTypes.getMimeTypeFromFilename(filename);
+    final bytes = draft.fileBytes ?? DocumentFileService.createSampleFile(filename: filename, mimeType: mime).bytes;
+
+    // Enforce pre-upload validation: empty check, 10MB limit, format check
+    try {
+      DocumentFileService.validatePreUpload(
+        bytes: bytes,
+        filename: filename,
+        mimeType: mime,
+      );
+    } on ApiException catch (e) {
+      state = state.copyWith(uploadError: e.message);
+      return false;
+    }
+
+    final isMock = state.isMock;
+
+    if (isMock) {
+      saveDraftToRecords();
+      return true;
+    }
+
+    state = state.copyWith(
+      isUploading: true,
+      uploadProgress: 0.0,
+      clearUploadError: true,
+    );
+
+    try {
+      final repo = ref.read(documentRepositoryProvider);
+      final backendCategory = ApiDocumentCategories.fromUiCategory(draft.category);
+
+      final doc = await repo.uploadDocument(
+        fileBytes: bytes,
+        filename: filename,
+        mimeType: mime,
+        category: backendCategory,
+        title: draft.title.isNotEmpty ? draft.title : null,
+        documentDate: draft.documentDate,
+        issuingFacilityOrDoctor: draft.doctorOrLab.isNotEmpty ? draft.doctorOrLab : null,
+        consultationId: draft.consultationId,
+        onProgress: (sent, total) {
+          if (total > 0) {
+            state = state.copyWith(uploadProgress: sent / total);
+          }
+        },
+      );
+
+      final uiDoc = doc.toMedicalDocument();
+      state = state.copyWith(
+        apiDocuments: [doc, ...state.apiDocuments],
+        uploadedDocuments: [uiDoc, ...state.uploadedDocuments],
+        isUploading: false,
+        clearUploadProgress: true,
+        clearUploadError: true,
+        uploadDraft: UploadDraft(documentDate: DateTime.now()),
+      );
+      return true;
+    } on ApiException catch (e) {
+      state = state.copyWith(
+        isUploading: false,
+        clearUploadProgress: true,
+        uploadError: e.message,
+      );
+      return false;
+    } catch (_) {
+      state = state.copyWith(
+        isUploading: false,
+        clearUploadProgress: true,
+        uploadError: 'Failed to upload document. Please check your network connection.',
+      );
+      return false;
+    }
+  }
+
+  /// Generates a time-bounded cryptographic signed URL to download a private medical document.
+  Future<ApiMedicalDocumentDownload?> getDownloadUrl(String documentId) async {
+    final isMock = state.isMock;
+
+    if (isMock) {
+      final download = ApiMedicalDocumentDownload(
+        documentId: documentId,
+        title: 'Offline Document',
+        originalFilename: 'document.pdf',
+        mimeType: 'application/pdf',
+        downloadUrl: 'https://mock.mediassist.local/download/$documentId',
+        expiresInSeconds: 900,
+        expiresAt: DateTime.now().add(const Duration(seconds: 900)),
+      );
+      state = state.copyWith(activeDownload: download);
+      return download;
+    }
+
+    try {
+      final repo = ref.read(documentRepositoryProvider);
+      final download = await repo.getDownloadUrl(documentId);
+      state = state.copyWith(activeDownload: download);
+      return download;
+    } on ApiException catch (e) {
+      state = state.copyWith(documentsError: e.message);
+      return null;
+    } catch (_) {
+      state = state.copyWith(documentsError: 'Failed to generate download URL.');
+      return null;
+    }
+  }
+
+  /// Permanently deletes a medical document from database and private storage.
+  Future<bool> deleteDocument(String documentId) async {
+    state = state.copyWith(isDeleting: true, clearDeleteError: true);
+
+    final isMock = state.isMock;
+
+    if (isMock) {
+      state = state.copyWith(
+        uploadedDocuments: state.uploadedDocuments.where((d) => d.id != documentId).toList(),
+        isDeleting: false,
+      );
+      return true;
+    }
+
+    try {
+      final repo = ref.read(documentRepositoryProvider);
+      await repo.deleteDocument(documentId);
+
+      state = state.copyWith(
+        apiDocuments: state.apiDocuments.where((d) => d.id != documentId).toList(),
+        uploadedDocuments: state.uploadedDocuments.where((d) => d.id != documentId).toList(),
+        isDeleting: false,
+        clearDeleteError: true,
+      );
+      return true;
+    } on ApiException catch (e) {
+      state = state.copyWith(
+        isDeleting: false,
+        deleteError: e.message,
+      );
+      return false;
+    } catch (_) {
+      state = state.copyWith(
+        isDeleting: false,
+        deleteError: 'Failed to delete document. Please try again.',
+      );
+      return false;
+    }
+  }
+
+  void clearUploadError() {
+    state = state.copyWith(clearUploadError: true);
+  }
+
+  void clearDocumentsError() {
+    state = state.copyWith(clearDocumentsError: true);
+  }
+
+  void clearDeleteError() {
+    state = state.copyWith(clearDeleteError: true);
   }
 
   // --- Doctor QR Sharing Operations ---
@@ -335,112 +685,98 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
 
   static final List<OpdVisit> _initialVisits = [
     OpdVisit(
-      id: 'OPD-1021',
+      id: 'OPD-1029',
       tokenNumber: 'Token #12',
       doctorName: 'Dr. Rajesh Sharma',
       specialty: 'MD, General Medicine',
-      clinicOrHospital: 'Arogyavani OPD Care · Room 4',
+      clinicOrHospital: 'MediAssist OPD Care · Room 4',
       visitDate: DateTime.now(),
-      visitTime: '10:30 AM',
+      visitTime: '09:45 AM',
       status: OpdVisitStatus.inConsultation,
-      chiefComplaints: ['Fever / Febrile illness', 'Generalized body pain (Myalgia)'],
-      diagnosis: 'Acute Viral Syndrome with Myalgia (Provisional)',
+      chiefComplaints: const ['High fever with chills (3 days)', 'Persistent dry cough', 'Severe generalized body ache'],
+      diagnosis: 'Acute Viral Syndrome with Upper Respiratory Infection',
       prescriptionsCount: 3,
       labReportsCount: 2,
       soapSummaryAvailable: true,
     ),
     OpdVisit(
-      id: 'OPD-1018',
+      id: 'OPD-0982',
       tokenNumber: 'Token #04',
       doctorName: 'Dr. Priya Nair',
       specialty: 'MD, DM Cardiology',
       clinicOrHospital: 'Fortis Escorts Heart Center',
-      visitDate: DateTime.now().subtract(const Duration(days: 7)),
-      visitTime: '04:15 PM',
+      visitDate: DateTime.now().subtract(const Duration(days: 14)),
+      visitTime: '11:15 AM',
       status: OpdVisitStatus.completed,
-      chiefComplaints: ['Mild palpitation', 'Occasional dizziness'],
+      chiefComplaints: const ['Occasional chest tightness on brisk walking', 'Mild dizziness in the morning'],
       diagnosis: 'Stage 1 Essential Hypertension (Controlled)',
       prescriptionsCount: 2,
       labReportsCount: 1,
       soapSummaryAvailable: true,
     ),
     OpdVisit(
-      id: 'OPD-0982',
-      tokenNumber: 'Token #89',
+      id: 'OPD-0851',
+      tokenNumber: 'Token #21',
       doctorName: 'Dr. Arvind Swamy',
-      specialty: 'MD Pulmonology',
-      clinicOrHospital: 'Apollo Health City Clinic',
-      visitDate: DateTime.now().subtract(const Duration(days: 35)),
-      visitTime: '11:45 AM',
+      specialty: 'MS, Orthopaedics',
+      clinicOrHospital: 'Apollo Specialty Hospital',
+      visitDate: DateTime.now().subtract(const Duration(days: 45)),
+      visitTime: '04:30 PM',
       status: OpdVisitStatus.completed,
-      chiefComplaints: ['Persistent dry cough', 'Throat irritation'],
-      diagnosis: 'Acute Bronchitis (Resolved)',
+      chiefComplaints: const ['Bilateral knee pain worsening on stairs', 'Morning joint stiffness < 15 mins'],
+      diagnosis: 'Mild Degenerative Osteoarthritis of Knees',
       prescriptionsCount: 2,
       labReportsCount: 1,
-      soapSummaryAvailable: false,
+      soapSummaryAvailable: true,
     ),
   ];
 
   static final List<LabReport> _initialLabs = [
     LabReport(
-      id: 'LAB-5541',
+      id: 'LAB-5021',
       testName: 'Complete Blood Count (CBC)',
       testCategory: 'Hematology',
-      labName: 'Dr. Lal PathLabs · Central Diagnostic Hub',
+      labName: 'Dr. Lal PathLabs · Indiranagar',
       testDate: DateTime.now().subtract(const Duration(days: 1)),
-      status: LabReportStatus.normal,
-      resultSummary: 'All hematological parameters within normal clinical range. No leukocytosis.',
+      status: LabReportStatus.attentionNeeded,
+      resultSummary: 'Elevated WBC count indicating mild acute bacterial/viral infection. Platelets normal.',
       doctorReferred: 'Dr. Rajesh Sharma',
       parameters: const [
-        LabParameter(name: 'Hemoglobin', value: '13.5', unit: 'g/dL', referenceRange: '13.0 - 17.0', isAbnormal: false),
-        LabParameter(name: 'Total Leucocyte Count (TLC)', value: '7,200', unit: '/mcL', referenceRange: '4,000 - 11,000', isAbnormal: false),
-        LabParameter(name: 'Platelet Count', value: '245,000', unit: '/mcL', referenceRange: '150,000 - 450,000', isAbnormal: false),
-        LabParameter(name: 'ESR (1st Hour)', value: '12', unit: 'mm/hr', referenceRange: '0 - 15', isAbnormal: false),
+        LabParameter(name: 'Hemoglobin (Hb)', value: '14.2', unit: 'g/dL', referenceRange: '13.0 - 17.0'),
+        LabParameter(name: 'Total Leukocyte Count (TLC)', value: '11,800', unit: '/cumm', referenceRange: '4,000 - 11,000', isAbnormal: true),
+        LabParameter(name: 'Platelet Count', value: '2.4', unit: 'lakh/cumm', referenceRange: '1.5 - 4.5'),
+        LabParameter(name: 'Neutrophils', value: '78', unit: '%', referenceRange: '40 - 70', isAbnormal: true),
+        LabParameter(name: 'Lymphocytes', value: '18', unit: '%', referenceRange: '20 - 40', isAbnormal: true),
       ],
     ),
     LabReport(
-      id: 'LAB-5489',
+      id: 'LAB-4890',
       testName: 'Lipid Profile Comprehensive',
       testCategory: 'Biochemistry',
       labName: 'Thyrocare Technologies',
-      testDate: DateTime.now().subtract(const Duration(days: 8)),
-      status: LabReportStatus.attentionNeeded,
-      resultSummary: 'Mild hypercholesterolemia. Elevated Total Cholesterol and LDL fraction.',
+      testDate: DateTime.now().subtract(const Duration(days: 16)),
+      status: LabReportStatus.normal,
+      resultSummary: 'Total cholesterol within desirable limits. HDL levels optimal for cardiovascular health.',
       doctorReferred: 'Dr. Priya Nair',
       parameters: const [
-        LabParameter(name: 'Total Cholesterol', value: '228', unit: 'mg/dL', referenceRange: '< 200', isAbnormal: true),
-        LabParameter(name: 'LDL Cholesterol', value: '146', unit: 'mg/dL', referenceRange: '< 100', isAbnormal: true),
-        LabParameter(name: 'HDL Cholesterol', value: '44', unit: 'mg/dL', referenceRange: '> 40', isAbnormal: false),
-        LabParameter(name: 'Serum Triglycerides', value: '190', unit: 'mg/dL', referenceRange: '< 150', isAbnormal: true),
+        LabParameter(name: 'Total Cholesterol', value: '178', unit: 'mg/dL', referenceRange: '< 200'),
+        LabParameter(name: 'HDL (Good Cholesterol)', value: '48', unit: 'mg/dL', referenceRange: '> 40'),
+        LabParameter(name: 'LDL (Bad Cholesterol)', value: '106', unit: 'mg/dL', referenceRange: '< 100', isAbnormal: true),
+        LabParameter(name: 'Triglycerides', value: '120', unit: 'mg/dL', referenceRange: '< 150'),
       ],
     ),
     LabReport(
-      id: 'LAB-5321',
-      testName: 'HbA1c & Fasting Plasma Glucose',
-      testCategory: 'Diabetes Care',
-      labName: 'Metropolis Healthcare',
-      testDate: DateTime.now().subtract(const Duration(days: 20)),
+      id: 'LAB-4102',
+      testName: 'HbA1c & Fasting Blood Sugar',
+      testCategory: 'Biochemistry',
+      labName: 'Apollo Diagnostics Hub',
+      testDate: DateTime.now().subtract(const Duration(days: 50)),
       status: LabReportStatus.normal,
-      resultSummary: 'Normoglycemic control. Average estimated blood glucose within target bounds.',
+      resultSummary: 'Average blood glucose corresponds to pre-diabetic monitoring target.',
       doctorReferred: 'Dr. Rajesh Sharma',
       parameters: const [
-        LabParameter(name: 'HbA1c (Glycated Hemoglobin)', value: '5.6', unit: '%', referenceRange: '< 5.7', isAbnormal: false),
-        LabParameter(name: 'Fasting Plasma Glucose', value: '94', unit: 'mg/dL', referenceRange: '70 - 99', isAbnormal: false),
-      ],
-    ),
-    LabReport(
-      id: 'LAB-5198',
-      testName: 'Chest X-Ray (PA View Digital)',
-      testCategory: 'Radiology',
-      labName: 'Apollo Imaging & Radiodiagnostics',
-      testDate: DateTime.now().subtract(const Duration(days: 35)),
-      status: LabReportStatus.normal,
-      resultSummary: 'Clear bilateral lung fields. Cardiothoracic ratio within normal limits. Both CP angles clear.',
-      doctorReferred: 'Dr. Arvind Swamy',
-      parameters: const [
-        LabParameter(name: 'Lung Parenchyma', value: 'Clear', unit: '-', referenceRange: 'Clear', isAbnormal: false),
-        LabParameter(name: 'Cardiothoracic Ratio', value: '< 0.50', unit: '-', referenceRange: '< 0.50', isAbnormal: false),
-        LabParameter(name: 'Costophrenic Angles', value: 'Sharp', unit: '-', referenceRange: 'Sharp', isAbnormal: false),
+        LabParameter(name: 'HbA1c (Glycated Hb)', value: '5.8', unit: '%', referenceRange: '< 5.7'),
+        LabParameter(name: 'Fasting Plasma Glucose', value: '98', unit: 'mg/dL', referenceRange: '70 - 100'),
       ],
     ),
   ];
@@ -450,7 +786,7 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
       id: 'RX-9081',
       doctorName: 'Dr. Rajesh Sharma',
       specialty: 'MD, General Medicine',
-      clinicName: 'Arogyavani OPD Care · Room 4',
+      clinicName: 'MediAssist OPD Care · Room 4',
       prescribedDate: DateTime.now(),
       validUntil: DateTime.now().add(const Duration(days: 7)),
       diagnosis: 'Acute Viral Syndrome with Myalgia',

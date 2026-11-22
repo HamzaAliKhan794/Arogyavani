@@ -160,7 +160,7 @@ class LogoutConfirmationDialog extends StatelessWidget {
         ],
       ),
       content: Text(
-        'Are you sure you want to sign out of Arogyavani? Your health records and encrypted passes will remain safe in your local vault.',
+        'Are you sure you want to sign out of MediAssist? Your health records and encrypted passes will remain safe in your local vault.',
         style: AppStyles.bodySmall.copyWith(
           color: AppColors.textSecondary,
           height: 1.45,
@@ -190,3 +190,7 @@ class LogoutConfirmationDialog extends StatelessWidget {
     );
   }
 }
+
+/// Backward compatibility and canonical branding aliases
+typedef MediAssistEmptyState = ArogyavaniEmptyState;
+typedef MediAssistErrorView = ArogyavaniErrorView;

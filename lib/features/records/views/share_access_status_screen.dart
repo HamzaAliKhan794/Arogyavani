@@ -4,18 +4,84 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
+import '../../../core/network/api_config.dart';
+import '../../auth/data/fake_auth_remote_data_source.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../models/medical_record_model.dart';
+import '../models/patient_share_model.dart';
 import '../providers/medical_records_provider.dart';
+import '../providers/patient_share_provider.dart';
 
-class ShareAccessStatusScreen extends ConsumerWidget {
+class ShareAccessStatusScreen extends ConsumerStatefulWidget {
   const ShareAccessStatusScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ShareAccessStatusScreen> createState() => _ShareAccessStatusScreenState();
+}
+
+class _ShareAccessStatusScreenState extends ConsumerState<ShareAccessStatusScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final auth = ref.read(authProvider);
+      final isMock = ApiConfig.isMockAuthEnabled ||
+          ref.read(authRemoteDataSourceProvider) is FakeAuthRemoteDataSource;
+      if (isMock || auth.isAuthenticated) {
+        ref.read(patientShareProvider.notifier).listShares();
+      }
+    });
+  }
+
+  Future<void> _handleRevoke(BuildContext context, [String? shareId]) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Revoke Doctor Access?'),
+        content: const Text(
+          'Are you sure you want to revoke doctor access? '
+          'This action will immediately terminate active consultation sessions and invalidate the QR code.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.coralError),
+            child: const Text('Revoke Access'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    final targetId = shareId ?? ref.read(patientShareProvider).activeCreatedShare?.id;
+    if (targetId != null) {
+      await ref.read(patientShareProvider.notifier).revokeShare(targetId);
+    }
+    ref.read(medicalRecordsProvider.notifier).revokeSession();
+
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Doctor access revoked immediately.'),
+        backgroundColor: AppColors.coralError,
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(medicalRecordsProvider);
     final session = state.activeShareSession;
     final notifier = ref.read(medicalRecordsProvider.notifier);
+    final shareState = ref.watch(patientShareProvider);
     final timeFormat = DateFormat('hh:mm a');
+    final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
 
     final isRevoked = session.status == ShareSessionStatus.revoked;
     final isExpired = session.isExpired;
@@ -193,18 +259,18 @@ class ShareAccessStatusScreen extends ConsumerWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () {
-                              notifier.revokeSession();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Doctor access revoked immediately.'),
-                                  backgroundColor: AppColors.coralError,
-                                  duration: Duration(seconds: 2),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.block_rounded, size: 16, color: AppColors.coralError),
-                            label: const Text('Revoke Now', style: TextStyle(color: AppColors.coralError)),
+                            onPressed: shareState.isRevoking ? null : () => _handleRevoke(context),
+                            icon: shareState.isRevoking
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.coralError),
+                                  )
+                                : const Icon(Icons.block_rounded, size: 16, color: AppColors.coralError),
+                            label: Text(
+                              shareState.isRevoking ? 'Revoking...' : 'Revoke Now',
+                              style: const TextStyle(color: AppColors.coralError),
+                            ),
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(color: Color(0xFFFECACA)),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -358,6 +424,188 @@ class ShareAccessStatusScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
+                      ],
+                    ),
+                  );
+                }),
+
+              const SizedBox(height: 24),
+              // Milestone 5.7: Active & Historical Sharing Grants
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Sharing Grants History:', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                  if (shareState.isLoadingList)
+                    const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.medicalBlue),
+                    )
+                  else
+                    IconButton(
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      tooltip: 'Refresh Grants',
+                      onPressed: () => ref.read(patientShareProvider.notifier).listShares(),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+
+              if (shareState.listError != null)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFFECACA)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline, size: 16, color: AppColors.coralError),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          shareState.listError!,
+                          style: const TextStyle(fontSize: 12, color: AppColors.coralError),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (shareState.sharesList.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.borderSubtle),
+                  ),
+                  child: Center(
+                    child: Text(
+                      'No record shares created yet.',
+                      style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                    ),
+                  ),
+                )
+              else
+                ...shareState.sharesList.map((share) {
+                  final isShareActive = share.isActive;
+                  final isShareRevoked = share.isRevoked;
+                  final isShareRedeemed = share.isRedeemed;
+                  final isShareExpired = share.isExpired && !isShareRevoked;
+
+                  Color statusColor = AppColors.emeraldSuccess;
+                  Color statusBg = AppColors.emeraldBg;
+                  String statusLabel = 'Active';
+
+                  if (isShareRevoked) {
+                    statusColor = AppColors.coralError;
+                    statusBg = const Color(0xFFFEE2E2);
+                    statusLabel = 'Revoked';
+                  } else if (isShareExpired) {
+                    statusColor = AppColors.coralError;
+                    statusBg = const Color(0xFFFEE2E2);
+                    statusLabel = 'Expired';
+                  } else if (isShareRedeemed) {
+                    statusColor = AppColors.medicalBlue;
+                    statusBg = const Color(0xFFEFF6FF);
+                    statusLabel = 'Redeemed';
+                  }
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.borderSubtle, width: 1.2),
+                      boxShadow: AppStyles.cardShadow,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              ShareScopes.toDisplayLabel(share.shareScope),
+                              style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: statusBg,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                statusLabel,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: statusColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            const Icon(Icons.access_time_rounded, size: 13, color: AppColors.textMuted),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Created: ${dateFormat.format(share.createdAt)}',
+                              style: AppStyles.bodySmall.copyWith(fontSize: 11, color: AppColors.textMuted),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            const Icon(Icons.timer_outlined, size: 13, color: AppColors.textMuted),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Expires: ${dateFormat.format(share.expiresAt)}',
+                              style: AppStyles.bodySmall.copyWith(fontSize: 11, color: AppColors.textMuted),
+                            ),
+                          ],
+                        ),
+                        if (share.hasPin) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              const Icon(Icons.pin_outlined, size: 13, color: AppColors.medicalBlue),
+                              const SizedBox(width: 4),
+                              Text(
+                                'PIN Protected',
+                                style: AppStyles.bodySmall.copyWith(
+                                  fontSize: 11,
+                                  color: AppColors.medicalBlue,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        if (isShareActive) ...[
+                          const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: OutlinedButton.icon(
+                              onPressed: () => _handleRevoke(context, share.id),
+                              icon: const Icon(Icons.block_rounded, size: 14, color: AppColors.coralError),
+                              label: const Text(
+                                'Revoke Grant',
+                                style: TextStyle(fontSize: 12, color: AppColors.coralError, fontWeight: FontWeight.w600),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: Color(0xFFFECACA)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   );

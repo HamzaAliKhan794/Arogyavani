@@ -32,6 +32,11 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
     super.initState();
     _otpController = TextEditingController();
     _startResendTimer();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(authProvider.notifier).clearError();
+      }
+    });
   }
 
   void _startResendTimer() {
@@ -58,6 +63,9 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   }
 
   Future<void> _handleVerify() async {
+    final currentLoading = ref.read(authProvider).isLoading;
+    if (currentLoading) return; // Prevent duplicate concurrent verification
+
     final otp = _otpController.text.trim();
     final success = await ref.read(authProvider.notifier).verifyOtp(otp);
     if (success && mounted) {
@@ -72,22 +80,29 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
     _handleVerify();
   }
 
-  void _handleResend() {
+  Future<void> _handleResend() async {
     if (_secondsRemaining > 0) return;
-    _startResendTimer();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Test code resent: 918957'),
-        duration: Duration(seconds: 2),
-      ),
-    );
+    final currentLoading = ref.read(authProvider).isLoading;
+    if (currentLoading) return;
+
+    final phone = ref.read(authProvider).phoneNumber ?? '9955739705';
+    final success = await ref.read(authProvider.notifier).sendOtp(phone);
+    if (success && mounted) {
+      _startResendTimer();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('A new verification code has been dispatched to your mobile.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
     final phone = authState.phoneNumber ?? '9955739705';
-    final testOtp = authState.devTestOtp ?? '918957';
+    final testOtp = authState.devTestOtp;
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
@@ -157,12 +172,14 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                           ),
                         ),
                         const SizedBox(height: 20),
-                        // Interactive Test OTP Banner
-                        TestOtpBanner(
-                          otpCode: testOtp,
-                          onAutoFill: () => _autoFillOtp(testOtp),
-                        ),
-                        const SizedBox(height: 24),
+                        // Interactive Test OTP Banner (visible strictly in mock/dev mode when devTestOtp is active)
+                        if (testOtp != null) ...[
+                          TestOtpBanner(
+                            otpCode: testOtp,
+                            onAutoFill: () => _autoFillOtp(testOtp),
+                          ),
+                          const SizedBox(height: 24),
+                        ],
                         // Label
                         Text(
                           AppStrings.enter6DigitOtp,

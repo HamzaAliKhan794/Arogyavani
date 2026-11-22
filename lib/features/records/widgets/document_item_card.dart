@@ -8,12 +8,14 @@ class DocumentItemCard extends StatelessWidget {
   final MedicalDocument document;
   final VoidCallback? onPreview;
   final VoidCallback? onDownload;
+  final VoidCallback? onDelete;
 
   const DocumentItemCard({
     super.key,
     required this.document,
     this.onPreview,
     this.onDownload,
+    this.onDelete,
   });
 
   @override
@@ -175,6 +177,15 @@ class DocumentItemCard extends StatelessWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
               ),
+              if (onDelete != null) ...[
+                const SizedBox(width: 6),
+                IconButton(
+                  onPressed: onDelete,
+                  tooltip: 'Delete Document',
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.coralError),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
             ],
           ),
         ],

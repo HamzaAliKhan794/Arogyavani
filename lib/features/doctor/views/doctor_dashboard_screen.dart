@@ -1,25 +1,61 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/arogyavani_badge.dart';
 import '../../../core/widgets/arogyavani_card.dart';
 import '../../../core/widgets/global_state_views.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../models/doctor_models.dart';
+import '../providers/doctor_provider.dart';
 
-class DoctorDashboardScreen extends StatelessWidget {
+class DoctorDashboardScreen extends ConsumerStatefulWidget {
   const DoctorDashboardScreen({super.key});
 
   @override
+  ConsumerState<DoctorDashboardScreen> createState() => _DoctorDashboardScreenState();
+}
+
+class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(doctorProvider.notifier).loadProfile();
+      ref.read(doctorProvider.notifier).loadVerificationStatus();
+      ref.read(doctorProvider.notifier).loadSharedRecords();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final doctorState = ref.watch(doctorProvider);
+    final profile = doctorState.profile;
+    final doctorName = profile?.fullName.isNotEmpty == true
+        ? profile!.fullName
+        : 'Dr. Rajesh Sharma, MD';
+    final specialty = profile?.specialization.isNotEmpty == true
+        ? profile!.specialization
+        : 'General Medicine OPD';
+
+    final verificationStatus = profile?.verificationStatus ??
+        doctorState.verificationStatus?.verificationStatus ??
+        DoctorVerificationStatuses.verified;
+    final isVerified = verificationStatus == DoctorVerificationStatuses.verified;
+    final isSuspended = verificationStatus == DoctorVerificationStatuses.suspended;
+    final isRejected = verificationStatus == DoctorVerificationStatuses.rejected;
+
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Dr. Rajesh Sharma, MD', style: AppStyles.heading3.copyWith(fontSize: 16)),
-            Text('General Medicine OPD', style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+            Text(doctorName, style: AppStyles.heading3.copyWith(fontSize: 16)),
+            Text(specialty, style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
           ],
         ),
         actions: [
@@ -42,11 +78,107 @@ class DoctorDashboardScreen extends StatelessWidget {
           const SizedBox(width: 8),
         ],
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (ref.watch(authProvider).isShowcaseMode) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFF59E0B)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.bolt_rounded, size: 18, color: Color(0xFFD97706)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Developer Mode: Showcase Active (Doctor Portal)',
+                        style: AppStyles.bodySmall.copyWith(
+                          color: const Color(0xFF92400E),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            // Verification Notice if not verified
+            if (!isVerified) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 16),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isSuspended || isRejected
+                      ? const Color(0xFFFEF2F2)
+                      : const Color(0xFFFFFBEB),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isSuspended || isRejected
+                        ? const Color(0xFFFECACA)
+                        : const Color(0xFFFDE68A),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      isSuspended || isRejected
+                          ? Icons.block_rounded
+                          : Icons.hourglass_top_rounded,
+                      color: isSuspended || isRejected
+                          ? AppColors.coralError
+                          : AppColors.warningText,
+                      size: 22,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isSuspended
+                                ? 'Account Suspended'
+                                : (isRejected
+                                    ? 'Registration Rejected'
+                                    : 'Verification Pending Review'),
+                            style: AppStyles.bodyMedium.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: isSuspended || isRejected
+                                  ? AppColors.coralError
+                                  : AppColors.warningText,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isSuspended
+                                ? 'Clinical record access and QR redemption are suspended.'
+                                : (isRejected
+                                    ? 'Your council registration was rejected. Please review profile.'
+                                    : 'Patient QR pass redemption is restricted until council verification is approved.'),
+                            style: AppStyles.bodySmall.copyWith(
+                              fontSize: 11.5,
+                              color: isSuspended || isRejected
+                                  ? const Color(0xFF991B1B)
+                                  : const Color(0xFF92400E),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            // Action Tile: Scan QR Code
             ArogyavaniCard(
               padding: const EdgeInsets.all(18),
               onTap: () => context.push(AppRoutes.doctorQrScanner),
@@ -74,7 +206,61 @@ class DoctorDashboardScreen extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 12),
+
+            // Action Tile: Shared Patient Records (Active Grants)
+            ArogyavaniCard(
+              padding: const EdgeInsets.all(18),
+              onTap: () => context.push(AppRoutes.doctorSharedRecords),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.folder_shared_outlined, color: AppColors.medicalBlue),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text('Shared Patient Records', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                            const SizedBox(width: 8),
+                            if (doctorState.sharedRecords.isNotEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.emeraldBg,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  '${doctorState.sharedRecords.length} Active',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.emeraldSuccess,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        Text('View active 24h patient clinical grants', style: AppStyles.bodySmall),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                ],
+              ),
+            ),
             const SizedBox(height: 20),
+
+            // Live OPD Queue Section
             Text('Live OPD Queue (Ready for Consultation)', style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 12),
             ArogyavaniCard(

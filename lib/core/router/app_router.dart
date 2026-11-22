@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/models/auth_state.dart';
+import '../../features/auth/providers/auth_provider.dart';
 import '../../features/splash/views/splash_screen.dart';
 import '../../features/auth/views/role_selection_screen.dart';
 import '../../features/auth/views/doctor_portal_screen.dart';
@@ -33,6 +36,9 @@ import '../../features/profile/views/doctor_account_settings_screen.dart';
 import '../../features/profile/views/doctor_consultation_preferences_screen.dart';
 import '../../features/profile/views/doctor_notifications_screen.dart';
 import '../../features/profile/views/doctor_help_support_screen.dart';
+import '../../features/clinical_extraction/views/clinical_extraction_review_screen.dart';
+import '../../features/doctor/views/doctor_shared_records_screen.dart';
+import '../../features/doctor/views/doctor_shared_record_detail_screen.dart';
 
 class AppRoutes {
   AppRoutes._();
@@ -47,6 +53,7 @@ class AppRoutes {
   static const String patientDashboard = '/patient-dashboard';
   static const String aiScribe = '/ai-scribe';
   static const String clinicalReport = '/clinical-report';
+  static const String clinicalExtractionReview = '/clinical-extraction-review';
   static const String medicalRecords = '/records';
   static const String opdVisitsHistory = '/records/opd-visits';
   static const String labReports = '/records/lab-reports';
@@ -69,12 +76,62 @@ class AppRoutes {
   static const String doctorConsultationPreferences = '/doctor/consultation-preferences';
   static const String doctorNotifications = '/doctor/notifications';
   static const String doctorHelp = '/doctor/help';
+  static const String doctorSharedRecords = '/doctor/shared-records';
+  static const String doctorSharedRecordDetail = '/doctor/shared-records/:shareId';
 }
 
+/// Notifier listening to auth changes to trigger GoRouter re-evaluation
+class RouterNotifier extends ChangeNotifier {
+  RouterNotifier(Ref ref) {
+    ref.listen<AuthState>(
+      authProvider,
+      (previous, next) {
+        if (previous?.isAuthenticated != next.isAuthenticated) {
+          notifyListeners();
+        }
+      },
+    );
+  }
+}
+
+final routerNotifierProvider = Provider<RouterNotifier>((ref) {
+  return RouterNotifier(ref);
+});
+
 final routerProvider = Provider<GoRouter>((ref) {
+  final notifier = ref.read(routerNotifierProvider);
+
   return GoRouter(
     initialLocation: AppRoutes.splash,
+    refreshListenable: notifier,
     debugLogDiagnostics: false,
+    redirect: (context, state) {
+      final authState = ref.read(authProvider);
+      final isAuth = authState.isAuthenticated;
+      final location = state.matchedLocation;
+
+      // Protected patient routes
+      final isProtectedPatient = location == AppRoutes.patientDashboard ||
+          location == AppRoutes.aiScribe ||
+          location == AppRoutes.clinicalReport ||
+          location == AppRoutes.clinicalExtractionReview ||
+          location.startsWith('/records') ||
+          location.startsWith('/patient/') ||
+          location.startsWith('/settings');
+
+      // Authentication entry screens that logged-in users shouldn't access
+      final isAuthRoute = location == AppRoutes.phoneAuth;
+
+      if (!isAuth && isProtectedPatient) {
+        return AppRoutes.phoneAuth;
+      }
+
+      if (isAuth && isAuthRoute) {
+        return AppRoutes.patientDashboard;
+      }
+
+      return null;
+    },
     routes: [
       GoRoute(
         path: AppRoutes.splash,
@@ -117,7 +174,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.clinicalReport,
-        builder: (context, state) => const ClinicalReportScreen(),
+        builder: (context, state) {
+          final summaryId = state.uri.queryParameters['summary_id'];
+          return ClinicalReportScreen(summaryId: summaryId);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.clinicalExtractionReview,
+        builder: (context, state) {
+          final extractionId = state.uri.queryParameters['extraction_id'];
+          final recordingId = state.uri.queryParameters['recording_id'];
+          return ClinicalExtractionReviewScreen(
+            extractionId: extractionId,
+            recordingId: recordingId,
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.medicalRecords,
@@ -206,6 +277,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.doctorHelp,
         builder: (context, state) => const DoctorHelpSupportScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.doctorSharedRecords,
+        builder: (context, state) => const DoctorSharedRecordsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.doctorSharedRecordDetail,
+        builder: (context, state) {
+          final shareId = state.pathParameters['shareId'] ?? '';
+          return DoctorSharedRecordDetailScreen(shareId: shareId);
+        },
       ),
     ],
   );

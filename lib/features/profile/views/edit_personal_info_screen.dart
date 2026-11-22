@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../providers/profile_provider.dart';
 
 class EditPersonalInfoScreen extends ConsumerStatefulWidget {
@@ -32,7 +33,7 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
   @override
   void initState() {
     super.initState();
-    final p = ref.read(profileProvider).patientProfile;
+    final p = ref.read(profileProvider).effectivePatientProfile;
     _nameController = TextEditingController(text: p.fullName);
     _emailController = TextEditingController(text: p.email);
     _emergencyNameController = TextEditingController(text: p.emergencyContactName);
@@ -58,11 +59,29 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
     super.dispose();
   }
 
-  void _handleSave() {
-    if (_formKey.currentState!.validate()) {
-      final height = double.tryParse(_heightController.text) ?? 175.0;
-      final weight = double.tryParse(_weightController.text) ?? 68.0;
+  Future<void> _handleSave() async {
+    if (!_formKey.currentState!.validate()) return;
 
+    final height = double.tryParse(_heightController.text) ?? 175.0;
+    final weight = double.tryParse(_weightController.text) ?? 68.0;
+
+    final dobStr =
+        '${_selectedDob.year.toString().padLeft(4, '0')}-${_selectedDob.month.toString().padLeft(2, '0')}-${_selectedDob.day.toString().padLeft(2, '0')}';
+
+    final updates = <String, dynamic>{
+      'full_name': _nameController.text.trim(),
+      'gender': _selectedGender.toLowerCase(),
+      'date_of_birth': dobStr,
+      'blood_group': _selectedBloodGroup,
+      'emergency_contact_name': _emergencyNameController.text.trim(),
+      'emergency_contact_phone': _emergencyPhoneController.text.trim(),
+    };
+
+    final authState = ref.read(authProvider);
+    final isMock = ref.read(profileProvider).isMock;
+    bool success;
+
+    if (isMock || !authState.isAuthenticated) {
       ref.read(profileProvider.notifier).updatePatientProfile(
             fullName: _nameController.text.trim(),
             email: _emailController.text.trim(),
@@ -75,7 +94,15 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
             heightCm: height,
             weightKg: weight,
           );
+      success = true;
+    } else {
+      success =
+          await ref.read(profileProvider.notifier).updatePatientProfileApi(updates);
+    }
 
+    if (!mounted) return;
+
+    if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Personal profile information updated successfully!'),
@@ -89,6 +116,17 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
       } else {
         Navigator.of(context).maybePop();
       }
+    } else {
+      final errorMsg = ref.read(profileProvider).profileError ??
+          'Failed to update profile changes.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMsg),
+          backgroundColor: AppColors.coralError,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+      // Notice: User inputs remain intact in the controllers upon failure!
     }
   }
 

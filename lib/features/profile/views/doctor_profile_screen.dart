@@ -1,20 +1,260 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/global_state_views.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../doctor/models/doctor_models.dart';
+import '../../doctor/providers/doctor_provider.dart';
 import '../providers/profile_provider.dart';
 
-class DoctorProfileScreen extends ConsumerWidget {
+class DoctorProfileScreen extends ConsumerStatefulWidget {
   const DoctorProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DoctorProfileScreen> createState() => _DoctorProfileScreenState();
+}
+
+class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(doctorProvider.notifier).loadProfile();
+      ref.read(doctorProvider.notifier).loadVerificationStatus();
+    });
+  }
+
+  void _showEditProfileDialog(BuildContext context, DoctorProfileResponse? profile, String fallbackName) {
+    final nameCtrl = TextEditingController(text: profile?.fullName ?? fallbackName);
+    final specCtrl = TextEditingController(text: profile?.specialization ?? 'General Medicine');
+    final qualCtrl = TextEditingController(text: profile?.qualificationDegrees ?? 'MBBS, MD (Medicine)');
+    final expCtrl = TextEditingController(text: (profile?.yearsOfExperience ?? 14).toString());
+    final affilCtrl = TextEditingController(text: profile?.clinicHospitalAffiliation ?? 'AIIMS New Delhi / Max Super Speciality');
+
+    final regNumber = profile?.medicalRegistrationNumber ?? 'MCI-88421-DEL';
+    final council = profile?.medicalCouncilName ?? 'Delhi Medical Council';
+    final isSuspended = profile?.isSuspended ?? false;
+    final isInactive = !(profile?.isActive ?? true);
+
+    if (isSuspended || isInactive) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profile edits are locked because this doctor account is suspended or inactive.'),
+          backgroundColor: AppColors.coralError,
+        ),
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final isSaving = ref.watch(doctorProvider).isUpdatingProfile;
+
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Row(
+              children: [
+                const Icon(Icons.edit_note_rounded, color: AppColors.medicalBlue),
+                const SizedBox(width: 8),
+                Text('Edit Professional Details', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Update your clinical and institutional details. Council registration details are protected.',
+                    style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Full Name
+                  Text('Full Name (as per registration):', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(
+                      hintText: 'e.g. Dr. Rajesh Sharma, MD',
+                      prefixIcon: Icon(Icons.person_outline_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Specialization
+                  Text('Specialization / Department:', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  TextField(
+                    controller: specCtrl,
+                    decoration: const InputDecoration(
+                      hintText: 'e.g. General Medicine & Diabetology',
+                      prefixIcon: Icon(Icons.medical_services_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Qualification Degrees
+                  Text('Qualifications & Degrees:', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  TextField(
+                    controller: qualCtrl,
+                    decoration: const InputDecoration(
+                      hintText: 'e.g. MBBS, MD (Medicine)',
+                      prefixIcon: Icon(Icons.school_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Years of Experience
+                  Text('Years of Experience:', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  TextField(
+                    controller: expCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      hintText: 'e.g. 14',
+                      prefixIcon: Icon(Icons.history_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Clinic / Hospital Affiliation
+                  Text('Clinic / Hospital Affiliation:', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  TextField(
+                    controller: affilCtrl,
+                    decoration: const InputDecoration(
+                      hintText: 'e.g. AIIMS New Delhi / Max Super Speciality',
+                      prefixIcon: Icon(Icons.local_hospital_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Protected Read-Only Notice
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(Icons.lock_rounded, size: 15, color: AppColors.textSecondary),
+                            SizedBox(width: 6),
+                            Text(
+                              'Council-Verified (Read-Only)',
+                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Reg: $regNumber · Council: $council\nThese attributes require verified council documentation and cannot be modified directly.',
+                          style: AppStyles.bodySmall.copyWith(fontSize: 11, color: AppColors.textSecondary, height: 1.3),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: isSaving ? null : () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        final years = int.tryParse(expCtrl.text.trim()) ?? 0;
+                        final update = DoctorProfileUpdate(
+                          fullName: nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : null,
+                          specialization: specCtrl.text.trim().isNotEmpty ? specCtrl.text.trim() : null,
+                          qualificationDegrees: qualCtrl.text.trim().isNotEmpty ? qualCtrl.text.trim() : null,
+                          yearsOfExperience: years > 0 ? years : null,
+                          clinicHospitalAffiliation: affilCtrl.text.trim().isNotEmpty ? affilCtrl.text.trim() : null,
+                        );
+
+                        final success = await ref.read(doctorProvider.notifier).updateProfile(update);
+                        if (ctx.mounted) {
+                          Navigator.pop(ctx);
+                          if (success) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Doctor profile updated successfully.'),
+                                backgroundColor: AppColors.emeraldSuccess,
+                              ),
+                            );
+                          } else {
+                            final err = ref.read(doctorProvider).updateProfileError ?? 'Failed to update profile';
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(err), backgroundColor: AppColors.coralError),
+                            );
+                          }
+                        }
+                      },
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.medicalBlue,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                child: isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Text('Save Changes'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(profileProvider);
     final d = state.doctorProfile;
+
+    final doctorState = ref.watch(doctorProvider);
+    final profile = doctorState.profile;
+    final verification = doctorState.verificationStatus;
+
+    final doctorName = profile?.fullName.isNotEmpty == true ? profile!.fullName : d.fullName;
+    final specialty = profile?.specialization.isNotEmpty == true ? profile!.specialization : d.specialty;
+    final regNumber = profile?.medicalRegistrationNumber.isNotEmpty == true
+        ? profile!.medicalRegistrationNumber
+        : d.registrationNumber;
+    final profileHospital = profile?.clinicHospitalAffiliation;
+    final hospital = (profileHospital != null && profileHospital.isNotEmpty)
+        ? profileHospital
+        : d.hospitalName;
+    final profileQualifications = profile?.qualificationDegrees;
+    final qualifications = (profileQualifications != null && profileQualifications.isNotEmpty)
+        ? profileQualifications
+        : d.qualifications;
+    final yearsExp = profile?.yearsOfExperience ?? d.yearsOfExperience;
+    final council = profile?.medicalCouncilName ?? verification?.medicalCouncilName ?? 'Delhi Medical Council';
+
+    final verificationStatus = profile?.verificationStatus ??
+        verification?.verificationStatus ??
+        DoctorVerificationStatuses.verified;
+    final isVerified = verificationStatus == DoctorVerificationStatuses.verified;
+    final isPending = verificationStatus == DoctorVerificationStatuses.pending;
+    final isSuspended = verificationStatus == DoctorVerificationStatuses.suspended;
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
@@ -28,15 +268,23 @@ class DoctorProfileScreen extends ConsumerWidget {
           children: [
             Text('Doctor Clinical Profile', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
-              'Reg: ${d.registrationNumber} · Verified',
+              'Reg: $regNumber · ${isVerified ? 'Verified' : (isPending ? 'Pending Review' : (isSuspended ? 'Suspended' : 'Rejected'))}',
               style: AppStyles.bodySmall.copyWith(
-                color: AppColors.medicalBlue,
+                color: isVerified ? AppColors.medicalBlue : (isPending ? AppColors.warningText : AppColors.coralError),
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Edit Professional Details',
+            icon: const Icon(Icons.edit_outlined, color: AppColors.medicalBlue),
+            onPressed: () => _showEditProfileDialog(context, profile, d.fullName),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -78,7 +326,7 @@ class DoctorProfileScreen extends ConsumerWidget {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      d.fullName,
+                                      doctorName,
                                       style: AppStyles.heading2.copyWith(fontSize: 17),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -87,24 +335,40 @@ class DoctorProfileScreen extends ConsumerWidget {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                                     decoration: BoxDecoration(
-                                      color: AppColors.emeraldBg,
+                                      color: isVerified
+                                          ? AppColors.emeraldBg
+                                          : (isPending
+                                              ? const Color(0xFFFEF3C7)
+                                              : const Color(0xFFFEE2E2)),
                                       borderRadius: BorderRadius.circular(999),
                                     ),
-                                    child: const Text(
-                                      'Verified MD',
-                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.emeraldSuccess),
+                                    child: Text(
+                                      isVerified
+                                          ? 'Verified MD'
+                                          : (isPending
+                                              ? 'Pending'
+                                              : (isSuspended ? 'Suspended' : 'Rejected')),
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        color: isVerified
+                                            ? AppColors.emeraldSuccess
+                                            : (isPending
+                                                ? AppColors.warningText
+                                                : AppColors.coralError),
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                d.specialty,
+                                specialty,
                                 style: AppStyles.bodySmall.copyWith(color: AppColors.medicalBlue, fontWeight: FontWeight.w600),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                d.hospitalName,
+                                hospital,
                                 style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary, fontSize: 11.5),
                               ),
                             ],
@@ -119,11 +383,132 @@ class DoctorProfileScreen extends ConsumerWidget {
                     // Metrics Row
                     Row(
                       children: [
-                        _DoctorStat(label: 'Experience', value: '${d.yearsOfExperience} Yrs'),
+                        _DoctorStat(label: 'Experience', value: '$yearsExp Yrs'),
                         _DoctorStat(label: 'OPD Room', value: d.consultationRoom.split(',').first),
-                        _DoctorStat(label: 'MCI Reg', value: 'Active'),
+                        _DoctorStat(label: 'MCI Reg', value: isVerified ? 'Active' : 'Pending'),
                       ],
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Medical Council Verification Status Section
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.cardSurface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: isVerified
+                        ? const Color(0xFFA7F3D0)
+                        : (isPending ? const Color(0xFFFDE68A) : const Color(0xFFFECACA)),
+                    width: 1.2,
+                  ),
+                  boxShadow: AppStyles.cardShadow,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              isVerified
+                                  ? Icons.verified_user_rounded
+                                  : (isPending ? Icons.hourglass_empty_rounded : Icons.cancel_outlined),
+                              size: 20,
+                              color: isVerified
+                                  ? AppColors.emeraldSuccess
+                                  : (isPending ? AppColors.warningText : AppColors.coralError),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Medical Council Verification',
+                              style: AppStyles.heading3.copyWith(fontSize: 14.5),
+                            ),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: isVerified
+                                ? AppColors.emeraldBg
+                                : (isPending ? const Color(0xFFFEF3C7) : const Color(0xFFFEE2E2)),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            verificationStatus.toUpperCase(),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: isVerified
+                                  ? AppColors.emeraldSuccess
+                                  : (isPending ? AppColors.warningText : AppColors.coralError),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        const Text('Council: ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                        Expanded(
+                          child: Text(
+                            council,
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Text('Registry Status: ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                        Text(
+                          isVerified ? 'Council Verified & Active' : 'Verification Under Review',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: isVerified ? AppColors.emeraldSuccess : AppColors.warningText,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (verification?.verificationNotes != null && verification!.verificationNotes!.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.borderSubtle),
+                        ),
+                        child: Text(
+                          'Verification Note: ${verification.verificationNotes}',
+                          style: AppStyles.bodySmall.copyWith(fontSize: 11, color: AppColors.textSecondary),
+                        ),
+                      ),
+                    ],
+                    if (!isVerified) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        isPending
+                          ? 'Your medical council registration is under active verification. Patient QR pass redemption is restricted until verified.'
+                          : (isSuspended
+                              ? 'This doctor account is currently suspended. Clinical records cannot be accessed or redeemed.'
+                              : 'Your medical council verification was rejected. Please review your credentials or contact support.'),
+                        style: AppStyles.bodySmall.copyWith(
+                          fontSize: 11.5,
+                          color: isPending ? AppColors.warningText : AppColors.coralError,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -150,7 +535,7 @@ class DoctorProfileScreen extends ConsumerWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            d.qualifications,
+                            qualifications,
                             style: AppStyles.bodySmall.copyWith(color: AppColors.textPrimary, height: 1.4),
                           ),
                         ),
@@ -192,6 +577,14 @@ class DoctorProfileScreen extends ConsumerWidget {
               // Doctor Settings Actions
               Text('Consultation Terminal Settings', style: AppStyles.heading3.copyWith(fontSize: 15)),
               const SizedBox(height: 10),
+
+              _DoctorMenuTile(
+                icon: Icons.folder_shared_outlined,
+                title: 'Shared Patient Records',
+                subtitle: 'View active 24-hour patient clinical record grants',
+                onTap: () => context.push(AppRoutes.doctorSharedRecords),
+              ),
+              const SizedBox(height: 8),
 
               _DoctorMenuTile(
                 icon: Icons.tune_rounded,

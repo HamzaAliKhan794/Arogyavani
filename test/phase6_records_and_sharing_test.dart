@@ -31,7 +31,7 @@ void main() {
 
     // Verify Title & Header
     expect(find.text('Medical Records'), findsOneWidget);
-    expect(find.textContaining('Arogyavani Health Vault'), findsOneWidget);
+    expect(find.textContaining('MediAssist Health Vault'), findsOneWidget);
 
     // Verify Quick Action Buttons
     expect(find.text('Upload Document'), findsOneWidget);

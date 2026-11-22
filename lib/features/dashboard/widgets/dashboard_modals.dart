@@ -411,7 +411,7 @@ class DashboardModals {
             Text(serviceName, style: AppStyles.heading2.copyWith(fontSize: 20)),
             const SizedBox(height: 10),
             Text(
-              'Arogyavani digital health services enable seamless patient coordination with verified healthcare providers and government health benefits.',
+              'MediAssist digital health services enable seamless patient coordination with verified healthcare providers and government health benefits.',
               style: AppStyles.subtitle.copyWith(height: 1.45),
             ),
             const SizedBox(height: 24),

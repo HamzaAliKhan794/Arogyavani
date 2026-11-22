@@ -44,7 +44,7 @@ void main() {
       expect(find.text('Weight'), findsOneWidget);
       expect(find.text('Edit Personal Information'), findsOneWidget);
       expect(find.text('Account Settings & ABHA'), findsOneWidget);
-      expect(find.text('Sign Out of Arogyavani'), findsOneWidget);
+      expect(find.text('Sign Out of MediAssist'), findsOneWidget);
     });
 
     testWidgets('2. EditPersonalInfoScreen renders form fields and validates save', (tester) async {

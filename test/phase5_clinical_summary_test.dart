@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:arogyavani/main.dart';
 import 'package:arogyavani/core/constants/app_strings.dart';
+import 'package:arogyavani/features/auth/data/fake_auth_remote_data_source.dart';
+import 'package:arogyavani/features/auth/providers/auth_provider.dart';
 import 'package:arogyavani/features/clinical_summary/views/ai_scribe_processing_screen.dart';
 import 'package:arogyavani/features/clinical_summary/views/clinical_report_screen.dart';
 import 'package:arogyavani/features/clinical_summary/widgets/clinical_plan_card.dart';
@@ -112,8 +114,11 @@ void main() {
     addTearDown(() => tester.view.resetPhysicalSize());
 
     await tester.pumpWidget(
-      const ProviderScope(
-        child: ArogyavaniApp(),
+      ProviderScope(
+        overrides: [
+          authRemoteDataSourceProvider.overrideWithValue(FakeAuthRemoteDataSource()),
+        ],
+        child: const ArogyavaniApp(),
       ),
     );
 

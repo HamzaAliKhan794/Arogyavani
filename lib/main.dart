@@ -28,3 +28,6 @@ class ArogyavaniApp extends ConsumerWidget {
     );
   }
 }
+
+/// Backward compatibility and canonical branding alias
+typedef MediAssistApp = ArogyavaniApp;

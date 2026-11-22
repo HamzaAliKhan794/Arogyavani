@@ -1,16 +1,25 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:arogyavani/main.dart';
 import 'package:arogyavani/core/constants/app_strings.dart';
 import 'package:arogyavani/core/widgets/test_otp_banner.dart';
+import 'package:arogyavani/features/auth/data/fake_auth_remote_data_source.dart';
+import 'package:arogyavani/features/auth/providers/auth_provider.dart';
 
 void main() {
+  setUpAll(() {
+    FlutterSecureStorage.setMockInitialValues({});
+  });
   testWidgets('Full Phase 2 Authentication Flow: Splash -> Role -> Patient Portal -> Phone -> OTP -> Dashboard',
       (WidgetTester tester) async {
-    // 1. Launch App
+    // 1. Launch App with injected fake auth remote data source
     await tester.pumpWidget(
-      const ProviderScope(
-        child: ArogyavaniApp(),
+      ProviderScope(
+        overrides: [
+          authRemoteDataSourceProvider.overrideWithValue(FakeAuthRemoteDataSource()),
+        ],
+        child: const ArogyavaniApp(),
       ),
     );
 
@@ -67,8 +76,11 @@ void main() {
 
   testWidgets('Phase 2 Doctor Flow is separated and accessible', (WidgetTester tester) async {
     await tester.pumpWidget(
-      const ProviderScope(
-        child: ArogyavaniApp(),
+      ProviderScope(
+        overrides: [
+          authRemoteDataSourceProvider.overrideWithValue(FakeAuthRemoteDataSource()),
+        ],
+        child: const ArogyavaniApp(),
       ),
     );
 

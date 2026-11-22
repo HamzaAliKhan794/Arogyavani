@@ -1,9 +1,9 @@
-/// Application-wide string constants for Arogyavani
+/// Application-wide string constants for MediAssist
 class AppStrings {
   AppStrings._();
 
   // Branding
-  static const String appName = 'Arogyavani';
+  static const String appName = 'MediAssist';
   static const String appTagline = 'Your health story, ready for the doctor.';
   static const String securityNotice = 'Encrypted, HIPAA & ABHA compliant healthcare platform';
   static const String privacyNotice = '🔒 End-to-end encrypted clinical platform · Privacy safeguarded';
@@ -32,7 +32,8 @@ class AppStrings {
   static const String devModeWarning = 'Development Mode: Live SMS is not connected yet. Your test OTP will be displayed directly on the next screen.';
   static const String mobileNumberLabel = 'Mobile Number';
   static const String getVerificationCode = 'Get Verification Code';
-  static const String newToArogyavani = 'New to Arogyavani?';
+  static const String newToArogyavani = 'New to MediAssist?';
+  static const String newToMediAssist = newToArogyavani;
   static const String createAnAccount = 'Create an account';
 
   // Auth OTP
@@ -48,7 +49,8 @@ class AppStrings {
   static const String aiClinicalIntakeHub = 'AI Clinical Intake & Consultation Hub';
   static const String opdLive = 'OPD Live';
   static const String abhaReady = 'ABHA Ready';
-  static const String talkToArogyavani = 'Talk to Arogyavani';
+  static const String talkToArogyavani = 'Talk to MediAssist';
+  static const String talkToMediAssist = talkToArogyavani;
   static const String intakeHeroDesc = 'Speak symptoms naturally — clinical AI formats doctor-ready SOAP notes before your turn.';
   static const String startClinicalIntake = 'Start Clinical Intake';
   static const String languageSupport = '✓ Hindi, English & Regional';

@@ -54,11 +54,11 @@ class DashboardModals {
                 children: [
                   Text('ABHA Number', style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
                   const SizedBox(height: 4),
-                  Text('91-8842-1920-4491', style: AppStyles.heading3.copyWith(letterSpacing: 1.2)),
+                  Text('Not linked yet', style: AppStyles.heading3.copyWith(letterSpacing: 0.4)),
                   const SizedBox(height: 12),
                   Text('ABHA Address', style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
                   const SizedBox(height: 4),
-                  Text('hamza@abdm', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+                  Text('Link in Account Settings', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
                 ],
               ),
             ),
@@ -382,10 +382,69 @@ class DashboardModals {
     );
   }
 
-  /// Generic Service Info Modal (Scope 7)
-  static void showServiceDetail(BuildContext context, String serviceName) {
+  /// Service Detail Modal with specific info per service
+  static void showServiceDetail(
+    BuildContext context,
+    String serviceName, {
+    List<String>? customReminders,
+  }) {
+    final serviceDetails = <String, Map<String, dynamic>>{
+      'Find Doctors': {
+        'subtitle': 'Search & connect with verified specialists',
+        'items': [
+          'Connect a clinic directory or backend database to list live doctors.',
+          'Doctors who sign in via the Doctor Portal appear in your shared queue.',
+        ],
+      },
+      'Hospitals': {
+        'subtitle': 'ABDM-linked partner hospitals & clinics',
+        'items': [
+          'No partner hospitals linked yet.',
+          'Connect Supabase/PostgreSQL in backend/.env to sync clinic directories.',
+        ],
+      },
+      'Govt Schemes': {
+        'subtitle': 'Eligible public healthcare benefits',
+        'items': [
+          'Ayushman Bharat PM-JAY · Up to ₹5 Lakh/year coverage',
+          'Jan Aushadhi Kendra · Affordable generic medicines',
+          'ABHA Digital Health Locker · Free lifelong record sync',
+        ],
+      },
+      'Reminders': {
+        'subtitle': 'Scheduled medicine & follow-up alerts',
+        'items': (customReminders != null && customReminders.isNotEmpty)
+            ? customReminders
+            : [
+                'No medicine reminders set yet. Add one from your Prescriptions.',
+              ],
+      },
+      'Emergency SOS': {
+        'subtitle': '24/7 National Emergency Helplines (India)',
+        'items': [
+          '108 · Ambulance & Emergency Medical Response',
+          '112 · Unified National Emergency Helpline',
+          '1075 · National Health Helpline (MoHFW)',
+        ],
+      },
+      'AI Assistant': {
+        'subtitle': 'Voice-powered clinical intake powered by Gemini',
+        'items': [
+          'Speak naturally in English, Hindi, or Hinglish',
+          'Auto-extracts Chief Complaints, HPI & Allergies',
+          'Generates physician-ready SOAP notes in seconds',
+        ],
+      },
+    };
+    final info = serviceDetails[serviceName] ?? {
+      'subtitle': 'MediAssist Digital Health Service',
+      'items': ['Coordinated care with verified healthcare providers.'],
+    };
+    final items = (info['items'] as List<String>);
+
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
         padding: const EdgeInsets.all(24),
@@ -409,12 +468,23 @@ class DashboardModals {
             ),
             const SizedBox(height: 20),
             Text(serviceName, style: AppStyles.heading2.copyWith(fontSize: 20)),
-            const SizedBox(height: 10),
-            Text(
-              'MediAssist digital health services enable seamless patient coordination with verified healthcare providers and government health benefits.',
-              style: AppStyles.subtitle.copyWith(height: 1.45),
-            ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 4),
+            Text(info['subtitle'] as String, style: AppStyles.bodySmall.copyWith(color: AppColors.medicalBlue, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 14),
+            ...items.map((item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.check_circle_outline_rounded, size: 17, color: AppColors.primaryTeal),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(item, style: AppStyles.bodySmall.copyWith(color: AppColors.textPrimary, fontSize: 13, height: 1.35)),
+                      ),
+                    ],
+                  ),
+                )),
+            const SizedBox(height: 14),
             PrimaryButton(
               text: 'Close',
               onPressed: () => Navigator.pop(context),

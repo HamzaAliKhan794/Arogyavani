@@ -1,3 +1,5 @@
+import 'dart:js_interop';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,9 @@ import '../../../core/constants/app_styles.dart';
 import '../models/medical_record_model.dart';
 import '../providers/medical_records_provider.dart';
 import '../widgets/lab_report_card.dart';
+
+@JS('downloadTextFile')
+external JSBoolean _downloadWebTextFile(JSString filename, JSString content, JSString mimeType);
 
 class LabReportsScreen extends ConsumerStatefulWidget {
   const LabReportsScreen({super.key});
@@ -105,9 +110,28 @@ class _LabReportsScreenState extends ConsumerState<LabReportsScreen> {
                           report: l,
                           onViewDetails: () => _showFullParametersModal(context, l),
                           onDownload: () {
+                            if (kIsWeb) {
+                              final buffer = StringBuffer()
+                                ..writeln('MediAssist Lab Report')
+                                ..writeln('=====================')
+                                ..writeln('Test: ${l.testName}')
+                                ..writeln('Lab: ${l.labName}')
+                                ..writeln('Category: ${l.testCategory}')
+                                ..writeln('Date: ${l.testDate.toIso8601String().split('T').first}')
+                                ..writeln('')
+                                ..writeln('Parameters:');
+                              for (final p in l.parameters) {
+                                buffer.writeln('- ${p.name}: ${p.value} ${p.unit} (Ref: ${p.referenceRange})${p.isAbnormal ? ' [ABNORMAL]' : ''}');
+                              }
+                              final safeName = '${l.testName.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')}.txt';
+                              try {
+                                _downloadWebTextFile(safeName.toJS, buffer.toString().toJS, 'text/plain;charset=utf-8'.toJS);
+                              } catch (_) {}
+                            }
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('Downloading "${l.testName}" (PDF)...'),
+                                content: Text('Downloaded "${l.testName}" report.'),
+                                backgroundColor: AppColors.primaryTeal,
                                 duration: const Duration(seconds: 2),
                               ),
                             );

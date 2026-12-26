@@ -13,8 +13,7 @@ class PatientAccountSettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSettingsScreen> {
-  bool _biometricLock = true;
-  bool _otpVaultAccess = true;
+  int _cacheSizeMb = 12;
 
   void _showChangePhoneDialog() {
     final phoneCtrl = TextEditingController();
@@ -45,15 +44,30 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           FilledButton(
             onPressed: () {
+              final raw = phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+              if (raw.length != 10) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Please enter a valid 10-digit mobile number.'),
+                    backgroundColor: AppColors.coralError,
+                  ),
+                );
+                return;
+              }
+              final formatted = '+91 $raw';
+              ref.read(profileProvider.notifier).updatePatientProfile(
+                    mobileNumber: formatted,
+                  );
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Development Mode: Phone update simulated.'),
-                  duration: Duration(seconds: 2),
+                SnackBar(
+                  content: Text('Mobile number updated to $formatted.'),
+                  backgroundColor: AppColors.primaryTeal,
+                  duration: const Duration(seconds: 2),
                 ),
               );
             },
-            child: const Text('Send Verification'),
+            child: const Text('Update Number'),
           ),
         ],
       ),
@@ -62,7 +76,9 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
 
   @override
   Widget build(BuildContext context) {
-    final p = ref.watch(profileProvider).effectivePatientProfile;
+    final profileState = ref.watch(profileProvider);
+    final p = profileState.effectivePatientProfile;
+    final pmJayLinked = profileState.pmJayLinked;
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
@@ -188,21 +204,35 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text('Ayushman Bharat PM-JAY', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                            Text('Not linked yet', style: AppStyles.bodySmall.copyWith(fontSize: 11)),
+                            Text(
+                              pmJayLinked ? 'Linked to ABHA · Up to ₹5L coverage active' : 'Not linked yet',
+                              style: AppStyles.bodySmall.copyWith(
+                                fontSize: 11,
+                                color: pmJayLinked ? AppColors.emeraldSuccess : AppColors.textSecondary,
+                                fontWeight: pmJayLinked ? FontWeight.w600 : FontWeight.w400,
+                              ),
+                            ),
                           ],
                         ),
                       ),
                       OutlinedButton(
                         onPressed: () {
+                          final next = !pmJayLinked;
+                          ref.read(profileProvider.notifier).setPmJayLinked(next);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Checking PM-JAY eligibility with ABHA number...')),
+                            SnackBar(
+                              content: Text(next
+                                  ? 'Ayushman Bharat PM-JAY linked to your ABHA ID.'
+                                  : 'PM-JAY link removed.'),
+                              backgroundColor: next ? AppColors.emeraldSuccess : AppColors.textSecondary,
+                            ),
                           );
                         },
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           minimumSize: const Size(0, 32),
                         ),
-                        child: const Text('Link', style: TextStyle(fontSize: 11.5)),
+                        child: Text(pmJayLinked ? 'Linked ✓' : 'Link', style: const TextStyle(fontSize: 11.5)),
                       ),
                     ],
                   ),
@@ -228,17 +258,17 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
                     SwitchListTile(
                       title: const Text('Biometric / Screen Lock', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                       subtitle: const Text('Require fingerprint or Face Unlock to open MediAssist', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
-                      value: _biometricLock,
+                      value: profileState.biometricLock,
                       activeTrackColor: AppColors.medicalBlue,
-                      onChanged: (val) => setState(() => _biometricLock = val),
+                      onChanged: (val) => ref.read(profileProvider.notifier).setSecurityToggles(biometricLock: val),
                     ),
                     const Divider(height: 1, color: AppColors.borderSubtle),
                     SwitchListTile(
                       title: const Text('Two-Factor Vault Protection', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                       subtitle: const Text('Require OTP before downloading full PDF medical archive', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
-                      value: _otpVaultAccess,
+                      value: profileState.otpVaultAccess,
                       activeTrackColor: AppColors.medicalBlue,
-                      onChanged: (val) => setState(() => _otpVaultAccess = val),
+                      onChanged: (val) => ref.read(profileProvider.notifier).setSecurityToggles(otpVaultAccess: val),
                     ),
                   ],
                 ),
@@ -250,13 +280,21 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
             Text('Storage & Data Management', style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
             OutlinedButton.icon(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Local cache cleared successfully. 12 MB freed.')),
-                );
-              },
+              onPressed: _cacheSizeMb == 0
+                  ? null
+                  : () {
+                      final freed = _cacheSizeMb;
+                      setState(() => _cacheSizeMb = 0);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Local cache cleared successfully. $freed MB freed.')),
+                      );
+                    },
               icon: const Icon(Icons.cleaning_services_rounded, size: 16),
-              label: const Text('Clear Temporary Cache (12 MB)'),
+              label: Text(
+                _cacheSizeMb == 0
+                    ? 'Temporary Cache Cleared (0 MB)'
+                    : 'Clear Temporary Cache ($_cacheSizeMb MB)',
+              ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.textPrimary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

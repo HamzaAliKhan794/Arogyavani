@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:arogyavani/core/network/api_config.dart';
 import 'package:arogyavani/core/network/api_exception.dart';
+import 'package:arogyavani/core/utils/local_storage_bridge.dart';
 import 'package:arogyavani/features/auth/providers/auth_provider.dart';
 import '../data/fake_voice_remote_data_source.dart';
 import '../models/voice_recording_model.dart';
@@ -73,9 +75,117 @@ class VoiceHistoryState {
 }
 
 class VoiceHistoryNotifier extends Notifier<VoiceHistoryState> {
+  final List<VoiceRecordingModel> _liveRecordings = [];
+  final Map<String, VoiceTranscriptModel> _liveTranscripts = {};
+  bool _hydrated = false;
+
+  void _hydrateFromStorage() {
+    if (_hydrated) return;
+    _hydrated = true;
+    final raw = LocalStorageBridge.load('voice_history');
+    if (raw == null) return;
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      for (final item in list) {
+        final m = item as Map<String, dynamic>;
+        final id = m['id']?.toString() ?? '';
+        final transcriptText = m['transcript']?.toString() ?? '';
+        final durationSec = m['durationSeconds'] is int ? m['durationSeconds'] as int : 8;
+        final lang = m['languageCode']?.toString() ?? 'en';
+        final createdAt = DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now();
+        final patientId = m['patientId']?.toString() ?? 'local-patient';
+        final rec = VoiceRecordingModel(
+          id: id,
+          patientId: patientId,
+          mimeType: 'audio/webm',
+          fileSizeBytes: (durationSec * 16000).clamp(16000, 10485760),
+          durationSeconds: durationSec,
+          languageCode: lang,
+          recordingContext: VoiceRecordingContexts.symptomIntake,
+          transcriptionStatus: TranscriptionStatuses.completed,
+          retentionStatus: 'active',
+          createdAt: createdAt,
+          updatedAt: createdAt,
+        );
+        _liveRecordings.add(rec);
+        _liveTranscripts[id] = VoiceTranscriptModel(
+          recordingId: id,
+          patientId: patientId,
+          transcriptionStatus: 'completed',
+          transcriptionText: transcriptText,
+          transcriptionConfidence: 0.96,
+          transcriptionService: 'gemini-3.5-flash-lite',
+          languageCode: lang,
+          reviewStatus: 'unreviewed',
+          disclaimer: 'AI-generated transcript from live voice intake; review with your physician.',
+          createdAt: createdAt,
+          updatedAt: createdAt,
+        );
+      }
+    } catch (_) {}
+  }
+
+  void _persistToStorage() {
+    try {
+      final encoded = _liveRecordings.map((r) => {
+            'id': r.id,
+            'patientId': r.patientId,
+            'durationSeconds': r.durationSeconds,
+            'languageCode': r.languageCode,
+            'createdAt': (r.createdAt ?? DateTime.now()).toIso8601String(),
+            'transcript': _liveTranscripts[r.id]?.transcriptionText ?? '',
+          }).toList();
+      LocalStorageBridge.save('voice_history', jsonEncode(encoded));
+    } catch (_) {}
+  }
+
   @override
   VoiceHistoryState build() {
+    _hydrateFromStorage();
     return const VoiceHistoryState();
+  }
+
+  /// Adds a live voice/text intake to the top of Voice Recordings History.
+  void addLiveRecording({
+    required String transcript,
+    int durationSeconds = 10,
+    String languageCode = 'en',
+  }) {
+    _hydrateFromStorage();
+    final now = DateTime.now();
+    final id = 'live-${now.millisecondsSinceEpoch}';
+    final rec = VoiceRecordingModel(
+      id: id,
+      patientId: ref.read(authProvider).user?.id ?? 'local-patient',
+      mimeType: 'audio/webm',
+      fileSizeBytes: (durationSeconds * 16000).clamp(16000, 10485760),
+      durationSeconds: durationSeconds > 0 ? durationSeconds : 8,
+      languageCode: languageCode,
+      recordingContext: VoiceRecordingContexts.symptomIntake,
+      transcriptionStatus: TranscriptionStatuses.completed,
+      retentionStatus: 'active',
+      createdAt: now,
+      updatedAt: now,
+    );
+    _liveRecordings.insert(0, rec);
+    _liveTranscripts[id] = VoiceTranscriptModel(
+      recordingId: id,
+      patientId: rec.patientId,
+      transcriptionStatus: 'completed',
+      transcriptionText: transcript,
+      transcriptionConfidence: 0.96,
+      transcriptionService: 'gemini-3.5-flash-lite',
+      languageCode: languageCode,
+      reviewStatus: 'unreviewed',
+      disclaimer: 'AI-generated transcript from live voice intake; review with your physician.',
+      createdAt: now,
+      updatedAt: now,
+    );
+    _persistToStorage();
+    state = state.copyWith(
+      recordings: [..._liveRecordings, ...state.recordings.where((r) => !r.id.startsWith('live-'))],
+      totalCount: _liveRecordings.length + state.recordings.where((r) => !r.id.startsWith('live-')).length,
+    );
   }
 
   /// Loads voice recordings for the authenticated patient with optional status filtering.
@@ -85,10 +195,10 @@ class VoiceHistoryNotifier extends Notifier<VoiceHistoryState> {
     final isMock = ApiConfig.isMockAuthEnabled;
     final isAuthenticated = ref.read(authProvider).isAuthenticated;
 
-    // Offline / Mock fallback
+    // Offline / Local-only mode: show only real user-created intakes (no fake seeded samples)
     if (isMock || !isAuthenticated) {
-      final fakeDocs = FakeVoiceRemoteDataSource().currentRecordings;
-      var filtered = fakeDocs;
+      _hydrateFromStorage();
+      var filtered = List<VoiceRecordingModel>.from(_liveRecordings);
       if (status != null && status.isNotEmpty) {
         filtered = filtered.where((r) => r.transcriptionStatus == status).toList();
       }
@@ -146,6 +256,16 @@ class VoiceHistoryNotifier extends Notifier<VoiceHistoryState> {
 
   /// Fetches transcript text for a specific voice recording.
   Future<VoiceTranscriptModel?> fetchTranscript(String recordingId) async {
+    if (_liveTranscripts.containsKey(recordingId)) {
+      final localTranscript = _liveTranscripts[recordingId]!;
+      state = state.copyWith(
+        selectedTranscript: localTranscript,
+        isLoadingTranscript: false,
+        clearTranscriptError: true,
+      );
+      return localTranscript;
+    }
+
     state = state.copyWith(
       isLoadingTranscript: true,
       clearTranscriptError: true,

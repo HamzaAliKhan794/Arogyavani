@@ -54,7 +54,11 @@ class _LanguagePreferencesScreenState extends ConsumerState<LanguagePreferencesS
       ),
     );
 
-    context.pop();
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/patient/profile');
+    }
   }
 
   @override

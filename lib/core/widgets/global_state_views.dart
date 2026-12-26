@@ -128,16 +128,25 @@ class ArogyavaniErrorView extends StatelessWidget {
 /// Reusable Logout Confirmation Dialog
 class LogoutConfirmationDialog extends StatelessWidget {
   final VoidCallback onConfirmLogout;
+  final String? message;
 
   const LogoutConfirmationDialog({
     super.key,
     required this.onConfirmLogout,
+    this.message,
   });
 
-  static Future<void> show(BuildContext context, {required VoidCallback onConfirmLogout}) {
+  static Future<void> show(
+    BuildContext context, {
+    required VoidCallback onConfirmLogout,
+    String? message,
+  }) {
     return showDialog(
       context: context,
-      builder: (context) => LogoutConfirmationDialog(onConfirmLogout: onConfirmLogout),
+      builder: (context) => LogoutConfirmationDialog(
+        onConfirmLogout: onConfirmLogout,
+        message: message,
+      ),
     );
   }
 
@@ -160,7 +169,8 @@ class LogoutConfirmationDialog extends StatelessWidget {
         ],
       ),
       content: Text(
-        'Are you sure you want to sign out of MediAssist? Your health records and encrypted passes will remain safe in your local vault.',
+        message ??
+            'Are you sure you want to sign out of MediAssist? Your health records and encrypted passes will remain safe in your local vault.',
         style: AppStyles.bodySmall.copyWith(
           color: AppColors.textSecondary,
           height: 1.45,

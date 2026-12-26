@@ -9,6 +9,7 @@ import '../../../core/network/api_config.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../auth/data/fake_auth_remote_data_source.dart';
+import '../../auth/models/user_role.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../models/clinical_report_model.dart';
@@ -46,6 +47,11 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
   }
 
   void _handleDone(BuildContext context, WidgetRef ref) {
+    final isDoctor = ref.read(authProvider).role == UserRole.doctor;
+    if (isDoctor) {
+      context.go(AppRoutes.doctorDashboard);
+      return;
+    }
     ref.read(dashboardProvider.notifier).setWorkflowStep(3);
     context.go(AppRoutes.patientDashboard);
     ScaffoldMessenger.of(context).showSnackBar(
@@ -186,7 +192,10 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.go(AppRoutes.patientDashboard),
+          onPressed: () {
+            final isDoctor = ref.read(authProvider).role == UserRole.doctor;
+            context.go(isDoctor ? AppRoutes.doctorDashboard : AppRoutes.patientDashboard);
+          },
         ),
         title: Text(
           'Clinical Summary',
@@ -262,7 +271,10 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.go(AppRoutes.patientDashboard),
+          onPressed: () {
+            final isDoctor = ref.read(authProvider).role == UserRole.doctor;
+            context.go(isDoctor ? AppRoutes.doctorDashboard : AppRoutes.patientDashboard);
+          },
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -852,7 +864,10 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.go(AppRoutes.patientDashboard),
+          onPressed: () {
+            final isDoctor = ref.read(authProvider).role == UserRole.doctor;
+            context.go(isDoctor ? AppRoutes.doctorDashboard : AppRoutes.patientDashboard);
+          },
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -876,22 +891,13 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Toggle Sample Report (Token #12 / #13 / #14)',
+            tooltip: 'Refresh Report',
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () {
-              final ClinicalReportModel newSample;
-              if (report.tokenNumber == 'Token #12') {
-                newSample = ClinicalReportModel.sampleTavish();
-              } else if (report.tokenNumber == 'Token #13') {
-                newSample = ClinicalReportModel.sampleCristiano();
-              } else {
-                newSample = ClinicalReportModel.sampleHamzali();
-              }
-              ref.read(clinicalReportProvider.notifier).setReport(newSample);
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Switched to ${newSample.patientSpokenName} (${newSample.tokenNumber})'),
-                  duration: const Duration(seconds: 1),
+                const SnackBar(
+                  content: Text('Showing your latest clinical report.'),
+                  duration: Duration(seconds: 2),
                 ),
               );
             },

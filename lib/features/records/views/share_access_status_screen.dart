@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/network/api_config.dart';
+import '../../../core/router/app_router.dart';
 import '../../auth/data/fake_auth_remote_data_source.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../models/medical_record_model.dart';
@@ -96,7 +97,13 @@ class _ShareAccessStatusScreenState extends ConsumerState<ShareAccessStatusScree
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.doctorQr);
+            }
+          },
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

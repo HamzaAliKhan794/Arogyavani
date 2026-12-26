@@ -15,13 +15,21 @@ import '../../auth/data/fake_auth_remote_data_source.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../voice_intake/models/voice_intake_state.dart';
 import '../../voice_intake/models/voice_recording_model.dart';
+import '../../voice_intake/providers/voice_history_provider.dart';
 import '../../voice_intake/providers/voice_intake_provider.dart';
+import '../../records/providers/medical_records_provider.dart';
 import '../models/clinical_report_model.dart';
 import '../providers/clinical_report_provider.dart';
 import '../providers/clinical_summary_provider.dart';
 
 @JS('mediAssistLiveTranscript')
 external JSString? _getLiveWebTranscript();
+
+@JS('mediAssistAudioBase64')
+external JSString? _getRecordedAudioBase64();
+
+@JS('mediAssistAudioMime')
+external JSString? _getRecordedAudioMime();
 
 class AiScribeProcessingScreen extends ConsumerStatefulWidget {
   const AiScribeProcessingScreen({super.key});
@@ -88,13 +96,48 @@ class _AiScribeProcessingScreenState extends ConsumerState<AiScribeProcessingScr
     if (!mounted) return;
     setState(() => _activeStage = 2);
 
-    // Step 2: Speech-to-Text / Gemini Scribe
+    // Step 2: Speech-to-Text (Gemini Audio fallback if Web Speech was empty) / Gemini Scribe
+    if ((spokenText == null || spokenText.trim().isEmpty) && kIsWeb) {
+      try {
+        final audioB64 = _getRecordedAudioBase64()?.toDart;
+        final audioMime = _getRecordedAudioMime()?.toDart ?? 'audio/webm';
+        if (audioB64 != null && audioB64.isNotEmpty) {
+          final transcribeUrl = Uri.base.resolve('/api/gemini-transcribe').toString();
+          final sttDio = Dio(BaseOptions(
+            connectTimeout: const Duration(seconds: 10),
+            sendTimeout: const Duration(seconds: 15),
+            receiveTimeout: const Duration(seconds: 25),
+          ));
+          final sttRes = await sttDio.post(
+            transcribeUrl,
+            data: {'audioBase64': audioB64, 'mimeType': audioMime},
+            options: Options(headers: {'Content-Type': 'application/json'}),
+          );
+          if (sttRes.statusCode == 200 && sttRes.data != null) {
+            final t = sttRes.data['transcript']?.toString().trim();
+            if (t != null && t.isNotEmpty) {
+              spokenText = t;
+            }
+          }
+        }
+      } catch (err) {
+        debugPrint('Gemini audio transcribe fallback error: $err');
+      }
+    }
+
     Map<String, dynamic>? geminiData;
     if (spokenText != null && spokenText.trim().isNotEmpty) {
       try {
-        final dio = Dio();
+        final extractUrl = kIsWeb
+            ? Uri.base.resolve('/api/gemini-extract').toString()
+            : 'http://localhost:8080/api/gemini-extract';
+        final dio = Dio(BaseOptions(
+          connectTimeout: const Duration(seconds: 10),
+          sendTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 25),
+        ));
         final response = await dio.post(
-          'http://localhost:8080/api/gemini-extract',
+          extractUrl,
           data: {'speech': spokenText},
           options: Options(headers: {'Content-Type': 'application/json'}),
         );
@@ -164,6 +207,20 @@ class _AiScribeProcessingScreenState extends ConsumerState<AiScribeProcessingScr
         createdAt: DateTime.now(),
       );
       ref.read(clinicalReportProvider.notifier).setReport(fallbackReport);
+    }
+
+    // Save this real live intake into Voice Recordings History & OPD Visits
+    if (spokenText != null && spokenText.trim().isNotEmpty) {
+      ref.read(voiceHistoryProvider.notifier).addLiveRecording(
+            transcript: spokenText.trim(),
+            durationSeconds: ref.read(voiceIntakeProvider).elapsedDuration.inSeconds,
+          );
+      final currentRep = ref.read(clinicalReportProvider).currentReport;
+      ref.read(medicalRecordsProvider.notifier).addOpdVisitFromReport(
+            tokenNumber: currentRep.tokenNumber,
+            chiefComplaints: currentRep.chiefComplaints,
+            provisionalAssessment: currentRep.provisionalAssessment,
+          );
     }
 
     setState(() {

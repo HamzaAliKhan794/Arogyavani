@@ -203,7 +203,11 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
             onPressed: () {
               final pin = _pinController.text.trim();
               Navigator.pop(context);
-              final tokenToUse = savedToken ?? 'valid_qr_token_test_123';
+              final upperPin = pin.toUpperCase();
+              final tokenToUse = savedToken ??
+                  ((upperPin == 'AV-4892' || upperPin == '4892')
+                      ? 'Token #12'
+                      : 'valid_qr_token_test_123');
               _handleSuccessfulScan(tokenToUse, pinOverride: pin.isNotEmpty ? pin : null);
             },
             style: FilledButton.styleFrom(

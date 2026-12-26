@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_styles.dart';
 
@@ -8,6 +9,7 @@ class QuickAccessGrid extends StatelessWidget {
   final VoidCallback onLabReportsTap;
   final VoidCallback onRxRecordsTap;
   final VoidCallback onDoctorQrTap;
+  final AppLocalizations? l10n;
 
   const QuickAccessGrid({
     super.key,
@@ -15,6 +17,7 @@ class QuickAccessGrid extends StatelessWidget {
     required this.onLabReportsTap,
     required this.onRxRecordsTap,
     required this.onDoctorQrTap,
+    this.l10n,
   });
 
   @override
@@ -23,7 +26,7 @@ class QuickAccessGrid extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          AppStrings.quickAccess,
+          l10n?.quickAccess ?? AppStrings.quickAccess,
           style: AppStyles.badgeText.copyWith(
             color: AppColors.textSecondary,
             fontSize: 12,
@@ -36,7 +39,7 @@ class QuickAccessGrid extends StatelessWidget {
           children: [
             Expanded(
               child: _QuickAccessTile(
-                title: AppStrings.opdVisits,
+                title: l10n?.opdVisits ?? AppStrings.opdVisits,
                 icon: Icons.assignment_outlined,
                 iconBg: AppColors.tilePeachBg,
                 iconColor: AppColors.tilePeachIcon,
@@ -46,7 +49,7 @@ class QuickAccessGrid extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: _QuickAccessTile(
-                title: AppStrings.labReports,
+                title: l10n?.labReports ?? AppStrings.labReports,
                 icon: Icons.description_outlined,
                 iconBg: AppColors.tileMintBg,
                 iconColor: AppColors.tileMintIcon,
@@ -56,7 +59,7 @@ class QuickAccessGrid extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: _QuickAccessTile(
-                title: AppStrings.rxRecords,
+                title: l10n?.rxRecords ?? AppStrings.rxRecords,
                 icon: Icons.medication_outlined,
                 iconBg: AppColors.tileYellowBg,
                 iconColor: AppColors.tileYellowIcon,
@@ -66,7 +69,7 @@ class QuickAccessGrid extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: _QuickAccessTile(
-                title: AppStrings.doctorQr,
+                title: l10n?.doctorQr ?? AppStrings.doctorQr,
                 icon: Icons.badge_outlined,
                 iconBg: AppColors.tileLavenderBg,
                 iconColor: AppColors.tileLavenderIcon,

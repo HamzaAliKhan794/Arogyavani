@@ -1,6 +1,11 @@
+import 'dart:js_interop';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
+
+@JS('startQrCameraScan')
+external JSPromise<JSString> _startWebQrCameraScan();
 
 class CameraScanViewfinder extends StatefulWidget {
   final ValueChanged<String> onCodeScanned;
@@ -182,12 +187,46 @@ class _CameraScanViewfinderState extends State<CameraScanViewfinder> with Single
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
+                  onPressed: () async {
+                    if (!kIsWeb) {
+                      widget.onManualPinTap();
+                      return;
+                    }
+                    try {
+                      final result = (await _startWebQrCameraScan().toDart).toDart;
+                      if (!context.mounted) return;
+                      if (result.startsWith('ERROR:')) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(result.substring(6)),
+                            backgroundColor: AppColors.coralError,
+                          ),
+                        );
+                      } else if (result.trim().isNotEmpty) {
+                        widget.onCodeScanned(result.trim());
+                      }
+                    } catch (_) {}
+                  },
+                  icon: const Icon(Icons.camera_alt_rounded, size: 18),
+                  label: const Text('Start Live Camera QR Scan'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.emeraldSuccess,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
                   onPressed: () => widget.onCodeScanned('mediassist://session/SES-9955-4892?pin=AV-4892&token=Token%20%2312'),
                   icon: const Icon(Icons.qr_code_2_rounded, size: 18),
                   label: const Text('Simulate Scan: HAMZALI KHAN (Token #12)'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.medicalBlue,
-                    foregroundColor: Colors.white,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.medicalBlue,
+                    side: const BorderSide(color: AppColors.medicalBlue),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     padding: const EdgeInsets.symmetric(vertical: 11),
                   ),

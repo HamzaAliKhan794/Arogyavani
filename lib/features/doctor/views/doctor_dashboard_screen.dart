@@ -9,6 +9,7 @@ import '../../../core/widgets/arogyavani_badge.dart';
 import '../../../core/widgets/arogyavani_card.dart';
 import '../../../core/widgets/global_state_views.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../clinical_summary/providers/clinical_report_provider.dart';
 import '../models/doctor_models.dart';
 import '../providers/doctor_provider.dart';
 
@@ -36,7 +37,7 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
     final profile = doctorState.profile;
     final doctorName = profile?.fullName.isNotEmpty == true
         ? profile!.fullName
-        : 'Dr. Rajesh Sharma, MD';
+        : 'Doctor';
     final specialty = profile?.specialization.isNotEmpty == true
         ? profile!.specialization
         : 'General Medicine OPD';
@@ -71,7 +72,11 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
             onPressed: () {
               LogoutConfirmationDialog.show(
                 context,
-                onConfirmLogout: () => context.go(AppRoutes.roleSelection),
+                message: 'Are you sure you want to sign out of the Doctor Consultation Hub?',
+                onConfirmLogout: () {
+                  ref.read(authProvider.notifier).signOut();
+                  context.go(AppRoutes.roleSelection);
+                },
               );
             },
           ),
@@ -263,28 +268,38 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
             // Live OPD Queue Section
             Text('Live OPD Queue (Ready for Consultation)', style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 12),
-            ArogyavaniCard(
-              onTap: () => context.push(AppRoutes.clinicalReport),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: AppColors.medicalBlueSoft,
-                    child: const Text('H', style: TextStyle(color: AppColors.medicalBlue, fontWeight: FontWeight.bold)),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('HAMZA (Token #12)', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
-                        Text('Symptoms: Fever, General body pain (SOAP ready)', style: AppStyles.bodySmall),
-                      ],
+            Builder(builder: (context) {
+              final report = ref.watch(clinicalReportProvider).currentReport;
+              final queueName = report.patientSpokenName.isNotEmpty
+                  ? report.patientSpokenName
+                  : 'Patient';
+              final queueInitial = queueName[0].toUpperCase();
+              final complaintsText = report.chiefComplaints.isNotEmpty
+                  ? report.chiefComplaints.join(', ')
+                  : 'Pending intake review';
+              return ArogyavaniCard(
+                onTap: () => context.push(AppRoutes.clinicalReport),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: AppColors.medicalBlueSoft,
+                      child: Text(queueInitial, style: const TextStyle(color: AppColors.medicalBlue, fontWeight: FontWeight.bold)),
                     ),
-                  ),
-                  const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-                ],
-              ),
-            ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('$queueName (${report.tokenNumber})', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
+                          Text('Symptoms: $complaintsText (SOAP ready)', style: AppStyles.bodySmall),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                  ],
+                ),
+              );
+            }),
           ],
         ),
       ),

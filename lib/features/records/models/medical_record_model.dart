@@ -291,8 +291,12 @@ class DoctorShareSession {
 
   String get formattedRemainingTime {
     final r = remainingTime;
+    final h = r.inHours;
     final m = r.inMinutes.remainder(60).toString().padLeft(2, '0');
     final s = r.inSeconds.remainder(60).toString().padLeft(2, '0');
+    if (h > 0) {
+      return '${h.toString().padLeft(2, '0')}:$m:$s';
+    }
     return '$m:$s';
   }
 

@@ -37,12 +37,29 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
   }
 
   Future<void> _handleDoctorSignIn() async {
+    final license = _licenseController.text.trim();
+    final isValidFormat = RegExp(r'^[A-Za-z0-9\-/]{5,}$').hasMatch(license);
+    if (!isValidFormat) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid Medical Registration / License ID (min 5 characters, e.g. MCI-88421-DEL).'),
+          backgroundColor: AppColors.coralError,
+        ),
+      );
+      return;
+    }
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 500));
-    ref.read(authProvider.notifier).selectRole(UserRole.doctor);
+    final success = await ref.read(authProvider.notifier).enterDeveloperModeShowcase(
+          role: UserRole.doctor,
+        );
     if (mounted) {
       setState(() => _isLoading = false);
-      context.go(AppRoutes.doctorDashboard);
+      if (success) {
+        context.go(AppRoutes.doctorDashboard);
+      } else {
+        ref.read(authProvider.notifier).selectRole(UserRole.doctor);
+        context.go(AppRoutes.doctorDashboard);
+      }
     }
   }
 

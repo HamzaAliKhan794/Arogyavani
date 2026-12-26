@@ -1,25 +1,28 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_styles.dart';
 
 class ClinicalWorkflowTracker extends StatelessWidget {
   final int currentStep; // 1 to 4
   final ValueChanged<int>? onStepTap;
+  final AppLocalizations? l10n;
 
   const ClinicalWorkflowTracker({
     super.key,
     required this.currentStep,
     this.onStepTap,
+    this.l10n,
   });
 
   @override
   Widget build(BuildContext context) {
-    const steps = [
-      AppStrings.stepSymptoms,
-      AppStrings.stepReports,
-      AppStrings.stepSummary,
-      AppStrings.stepDoctor,
+    final steps = [
+      l10n?.stepSymptoms ?? AppStrings.stepSymptoms,
+      l10n?.stepReports ?? AppStrings.stepReports,
+      l10n?.stepSummary ?? AppStrings.stepSummary,
+      l10n?.stepDoctor ?? AppStrings.stepDoctor,
     ];
 
     return Container(
@@ -39,7 +42,7 @@ class ClinicalWorkflowTracker extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  AppStrings.clinicalWorkflow,
+                  l10n?.clinicalWorkflow ?? AppStrings.clinicalWorkflow,
                   style: AppStyles.badgeText.copyWith(
                     color: AppColors.textSecondary,
                     fontSize: 11.5,

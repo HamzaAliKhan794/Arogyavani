@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_config.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/utils/local_storage_bridge.dart';
 import '../../auth/models/auth_state.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../data/api_patient_remote_data_source.dart';
@@ -46,6 +48,9 @@ class ProfileState {
   final LanguagePreferences languagePreferences;
   final PrivacyConsentState privacyConsent;
   final DoctorConsultationPreferences doctorPreferences;
+  final bool pmJayLinked;
+  final bool biometricLock;
+  final bool otpVaultAccess;
 
   const ProfileState({
     this.patientProfile,
@@ -62,6 +67,9 @@ class ProfileState {
     required this.languagePreferences,
     required this.privacyConsent,
     required this.doctorPreferences,
+    this.pmJayLinked = false,
+    this.biometricLock = true,
+    this.otpVaultAccess = true,
   });
 
   /// Convenience getter for non-null patient profile fallback in mock/tests.
@@ -86,6 +94,9 @@ class ProfileState {
     LanguagePreferences? languagePreferences,
     PrivacyConsentState? privacyConsent,
     DoctorConsultationPreferences? doctorPreferences,
+    bool? pmJayLinked,
+    bool? biometricLock,
+    bool? otpVaultAccess,
   }) {
     return ProfileState(
       patientProfile: patientProfile ?? this.patientProfile,
@@ -102,6 +113,9 @@ class ProfileState {
       languagePreferences: languagePreferences ?? this.languagePreferences,
       privacyConsent: privacyConsent ?? this.privacyConsent,
       doctorPreferences: doctorPreferences ?? this.doctorPreferences,
+      pmJayLinked: pmJayLinked ?? this.pmJayLinked,
+      biometricLock: biometricLock ?? this.biometricLock,
+      otpVaultAccess: otpVaultAccess ?? this.otpVaultAccess,
     );
   }
 }
@@ -127,15 +141,93 @@ class ProfileNotifier extends Notifier<ProfileState> {
       }
     });
 
+    PatientProfile? restoredPatient = isMock ? _defaultPatient : null;
+    LanguagePreferences restoredLang = const LanguagePreferences();
+    bool restoredPmJay = false;
+    bool restoredBiometric = true;
+    bool restoredOtpVault = true;
+
+    final rawSaved = LocalStorageBridge.load('profile_prefs');
+    if (rawSaved != null) {
+      try {
+        final m = jsonDecode(rawSaved) as Map<String, dynamic>;
+        restoredLang = LanguagePreferences(
+          appLanguage: m['appLanguage']?.toString() ?? 'English',
+          voiceIntakeLanguage: m['voiceIntakeLanguage']?.toString() ?? 'Hindi & English (Bilingual)',
+        );
+        restoredPmJay = m['pmJayLinked'] == true;
+        restoredBiometric = m['biometricLock'] is bool ? m['biometricLock'] as bool : true;
+        restoredOtpVault = m['otpVaultAccess'] is bool ? m['otpVaultAccess'] as bool : true;
+        if (isMock && m['patient'] is Map<String, dynamic>) {
+          final pm = m['patient'] as Map<String, dynamic>;
+          restoredPatient = _defaultPatient.copyWith(
+            fullName: pm['fullName']?.toString(),
+            email: pm['email']?.toString(),
+            mobileNumber: pm['mobileNumber']?.toString(),
+            gender: pm['gender']?.toString(),
+            bloodGroup: pm['bloodGroup']?.toString(),
+            address: pm['address']?.toString(),
+            emergencyContactName: pm['emergencyContactName']?.toString(),
+            emergencyContactPhone: pm['emergencyContactPhone']?.toString(),
+            heightCm: (pm['heightCm'] as num?)?.toDouble(),
+            weightKg: (pm['weightKg'] as num?)?.toDouble(),
+          );
+        }
+      } catch (_) {}
+    }
+
     return ProfileState(
-      patientProfile: isMock ? _defaultPatient : null,
+      patientProfile: restoredPatient,
       doctorProfile: _defaultDoctor,
       isMock: isMock,
       notificationPreferences: const NotificationPreferences(),
-      languagePreferences: const LanguagePreferences(),
+      languagePreferences: restoredLang,
       privacyConsent: const PrivacyConsentState(),
       doctorPreferences: const DoctorConsultationPreferences(),
+      pmJayLinked: restoredPmJay,
+      biometricLock: restoredBiometric,
+      otpVaultAccess: restoredOtpVault,
     );
+  }
+
+  void _savePrefsToLocal() {
+    try {
+      final p = state.patientProfile;
+      final payload = {
+        'appLanguage': state.languagePreferences.appLanguage,
+        'voiceIntakeLanguage': state.languagePreferences.voiceIntakeLanguage,
+        'pmJayLinked': state.pmJayLinked,
+        'biometricLock': state.biometricLock,
+        'otpVaultAccess': state.otpVaultAccess,
+        if (p != null)
+          'patient': {
+            'fullName': p.fullName,
+            'email': p.email,
+            'mobileNumber': p.mobileNumber,
+            'gender': p.gender,
+            'bloodGroup': p.bloodGroup,
+            'address': p.address,
+            'emergencyContactName': p.emergencyContactName,
+            'emergencyContactPhone': p.emergencyContactPhone,
+            'heightCm': p.heightCm,
+            'weightKg': p.weightKg,
+          },
+      };
+      LocalStorageBridge.save('profile_prefs', jsonEncode(payload));
+    } catch (_) {}
+  }
+
+  void setPmJayLinked(bool linked) {
+    state = state.copyWith(pmJayLinked: linked);
+    _savePrefsToLocal();
+  }
+
+  void setSecurityToggles({bool? biometricLock, bool? otpVaultAccess}) {
+    state = state.copyWith(
+      biometricLock: biometricLock ?? state.biometricLock,
+      otpVaultAccess: otpVaultAccess ?? state.otpVaultAccess,
+    );
+    _savePrefsToLocal();
   }
 
   /// Fetches the authenticated patient profile from FastAPI.
@@ -433,6 +525,7 @@ class ProfileNotifier extends Notifier<ProfileState> {
   void updatePatientProfile({
     String? fullName,
     String? email,
+    String? mobileNumber,
     String? gender,
     DateTime? dateOfBirth,
     String? bloodGroup,
@@ -447,6 +540,7 @@ class ProfileNotifier extends Notifier<ProfileState> {
       patientProfile: current.copyWith(
         fullName: fullName,
         email: email,
+        mobileNumber: mobileNumber,
         gender: gender,
         dateOfBirth: dateOfBirth,
         bloodGroup: bloodGroup,
@@ -457,6 +551,7 @@ class ProfileNotifier extends Notifier<ProfileState> {
         weightKg: weightKg,
       ),
     );
+    _savePrefsToLocal();
   }
 
   // --- Doctor Updates ---
@@ -508,12 +603,14 @@ class ProfileNotifier extends Notifier<ProfileState> {
     state = state.copyWith(
       languagePreferences: state.languagePreferences.copyWith(appLanguage: language),
     );
+    _savePrefsToLocal();
   }
 
   void setVoiceLanguage(String language) {
     state = state.copyWith(
       languagePreferences: state.languagePreferences.copyWith(voiceIntakeLanguage: language),
     );
+    _savePrefsToLocal();
   }
 
   // --- Privacy & Consent ---
@@ -555,37 +652,37 @@ class ProfileNotifier extends Notifier<ProfileState> {
   static PatientProfile get defaultPatient => _defaultPatient;
 
   static final PatientProfile _defaultPatient = PatientProfile(
-    id: 'PAT-9955-01',
-    fullName: 'HAMZALI KHAN',
-    mobileNumber: '+91 9955739705',
-    email: 'hamzali.khan@example.com',
-    gender: 'Male',
-    dateOfBirth: DateTime(2004, 8, 15),
+    id: 'PAT-LOCAL-01',
+    fullName: 'Patient',
+    mobileNumber: '',
+    email: '',
+    gender: 'Other',
+    dateOfBirth: DateTime(2000, 1, 1),
     bloodGroup: 'O+',
-    abhaId: '91-8842-1920-4921',
-    abhaAddress: 'hamza@abdm',
-    emergencyContactName: 'Fatima Khan (Mother)',
-    emergencyContactPhone: '+91 9845012345',
-    address: 'Flat 402, Green Glen Layout, Bellandur, Bengaluru - 560103',
-    knownAllergies: const ['Casio allergy', 'Penicillin sensitivity'],
-    chronicConditions: const ['None reported'],
-    heightCm: 175.0,
-    weightKg: 68.0,
+    abhaId: 'Not linked',
+    abhaAddress: 'Not linked',
+    emergencyContactName: '',
+    emergencyContactPhone: '',
+    address: '',
+    knownAllergies: const [],
+    chronicConditions: const [],
+    heightCm: 0.0,
+    weightKg: 0.0,
   );
 
   static const DoctorProfile _defaultDoctor = DoctorProfile(
-    id: 'DOC-8842-01',
-    fullName: 'Dr. Rajesh Sharma, MD',
-    registrationNumber: 'MCI-88421-DEL',
-    specialty: 'General Medicine & Diabetology',
-    qualifications: 'MBBS, MD (Medicine), Fellowship in Clinical Diabetology',
-    hospitalName: 'MediAssist OPD Care · Apollo Health City',
-    consultationRoom: 'Room 4, First Floor (OPD Complex)',
-    opdTiming: 'Mon - Sat: 09:00 AM - 02:00 PM',
-    yearsOfExperience: 14,
-    mobileNumber: '+91 9811234567',
-    email: 'dr.sharma@mediassist.in',
-    isSignatureVerified: true,
+    id: 'DOC-LOCAL-01',
+    fullName: 'Doctor',
+    registrationNumber: '',
+    specialty: 'General Medicine',
+    qualifications: '',
+    hospitalName: 'MediAssist OPD',
+    consultationRoom: '',
+    opdTiming: '',
+    yearsOfExperience: 0,
+    mobileNumber: '',
+    email: '',
+    isSignatureVerified: false,
   );
 }
 

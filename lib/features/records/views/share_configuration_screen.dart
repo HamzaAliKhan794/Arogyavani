@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../models/patient_share_model.dart';
 import '../providers/medical_records_provider.dart';
@@ -122,7 +123,11 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
     );
 
     if (mounted) {
-      context.pop();
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(AppRoutes.doctorQr);
+      }
     }
   }
 
@@ -133,7 +138,13 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.doctorQr);
+            }
+          },
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

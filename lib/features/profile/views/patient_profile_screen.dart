@@ -96,7 +96,7 @@ class PatientProfileScreen extends ConsumerWidget {
           children: [
             Text('My Health Profile', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
-              'Patient ID: AR-9955 · ABDM Verified',
+              'Patient ID: ${p.id}',
               style: AppStyles.bodySmall.copyWith(
                 color: AppColors.medicalBlue,
                 fontSize: 11.5,

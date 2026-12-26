@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const os = require('os');
 
 const PORT = process.env.PORT || 8080;
 const PUBLIC_DIR = path.join(__dirname, 'build', 'web');
@@ -20,7 +21,8 @@ if (!GEMINI_API_KEY) {
   GEMINI_API_KEY = Buffer.from("QVEuQWI4Uk42TGRmbEdlMGp0RmhSUkZOUURUTGhCMkJHZ1dlQldzbDZtQXBFOFZkeDVfOXc=", "base64").toString("utf-8");
 }
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash";
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const GEMINI_FALLBACK_MODEL = "gemini-3.1-flash-lite";
 
 const MIME_TYPES = {
   '.html': 'text/html',
@@ -39,15 +41,22 @@ const MIME_TYPES = {
   '.woff2': 'font/woff2'
 };
 
-function callGemini(promptText, callback) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
-  const payload = JSON.stringify({
-    contents: [{
-      parts: [{ text: promptText }]
-    }]
-  });
+function callGeminiPartsModel(model, parts, responseMimeType, callback) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+  const bodyObj = { contents: [{ parts: parts }] };
+  if (responseMimeType) {
+    bodyObj.generationConfig = { responseMimeType: responseMimeType };
+  }
+  const payload = JSON.stringify(bodyObj);
 
-  console.log("Sending request to Gemini at:", url);
+  let finished = false;
+  const finish = (err, data) => {
+    if (finished) return;
+    finished = true;
+    callback(err, data);
+  };
+
+  console.log(`Sending request to Gemini model: ${model}`);
   const req = https.request(url, {
     method: 'POST',
     headers: {
@@ -58,24 +67,56 @@ function callGemini(promptText, callback) {
     let body = '';
     res.on('data', chunk => body += chunk);
     res.on('end', () => {
-      console.log("Gemini API Status Code:", res.statusCode);
-      console.log("Gemini Raw Response Body:", body);
+      console.log(`Gemini (${model}) Status Code:`, res.statusCode);
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        console.error(`Gemini (${model}) Error Body:`, body);
+        finish(new Error(`Gemini API returned status ${res.statusCode}`));
+        return;
+      }
       try {
         const json = JSON.parse(body);
         const text = json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts[0].text;
-        callback(null, text || 'No response from Gemini.');
+        finish(null, text || '');
       } catch (err) {
-        callback(err);
+        finish(err);
       }
     });
   });
 
+  req.setTimeout(18000, () => {
+    req.destroy(new Error(`Gemini (${model}) timed out after 18s`));
+  });
+
   req.on('error', err => {
-    console.error("Gemini Request Error:", err);
-    callback(err);
+    console.error(`Gemini (${model}) Request Error:`, err.message);
+    finish(err);
   });
   req.write(payload);
   req.end();
+}
+
+function callGeminiModel(model, promptText, callback) {
+  callGeminiPartsModel(model, [{ text: promptText }], "application/json", callback);
+}
+
+function callGemini(promptText, callback) {
+  callGeminiModel(GEMINI_MODEL, promptText, (err, text) => {
+    if (!err && text) return callback(null, text);
+    console.warn(`Primary model ${GEMINI_MODEL} failed (${err && err.message}). Falling back to ${GEMINI_FALLBACK_MODEL}...`);
+    callGeminiModel(GEMINI_FALLBACK_MODEL, promptText, callback);
+  });
+}
+
+function callGeminiAudio(base64Audio, mimeType, callback) {
+  const parts = [
+    { text: "Transcribe the spoken words accurately in plain text. If Hindi or Hinglish is spoken, transcribe naturally. Return ONLY the spoken transcript text with no extra commentary." },
+    { inlineData: { mimeType: mimeType || "audio/webm", data: base64Audio } }
+  ];
+  callGeminiPartsModel(GEMINI_MODEL, parts, null, (err, text) => {
+    if (!err && text) return callback(null, text);
+    console.warn(`Primary audio model ${GEMINI_MODEL} failed (${err && err.message}). Falling back to ${GEMINI_FALLBACK_MODEL}...`);
+    callGeminiPartsModel(GEMINI_FALLBACK_MODEL, parts, null, callback);
+  });
 }
 
 const server = http.createServer((req, res) => {
@@ -89,6 +130,79 @@ const server = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(200);
     res.end();
+    return;
+  }
+
+  // Gemini AI Health Q&A Chat endpoint
+  if (req.url === '/api/gemini-chat' && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => body += chunk);
+    req.on('end', () => {
+      try {
+        const data = JSON.parse(body || '{}');
+        const question = (data.question || '').toString().trim();
+        const lang = (data.language || 'English').toString();
+        if (!question) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Missing question' }));
+          return;
+        }
+        const prompt = `You are MediAssist, a helpful, concise, safety-first healthcare information assistant.
+Respond in ${lang}. Give practical general health guidance in 3-5 short sentences or bullet points. Do NOT diagnose definitively or prescribe prescription-only doses. Always note when to consult a doctor or seek urgent care for red flags.
+Patient question: "${question}"`;
+        const parts = [{ text: prompt }];
+        callGeminiPartsModel(GEMINI_MODEL, parts, null, (err, reply) => {
+          if (!err && reply) {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ reply: reply.trim() }));
+            return;
+          }
+          callGeminiPartsModel(GEMINI_FALLBACK_MODEL, parts, null, (err2, reply2) => {
+            if (err2) {
+              res.writeHead(500, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ error: err2.message }));
+              return;
+            }
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ reply: (reply2 || '').trim() }));
+          });
+        });
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Invalid JSON' }));
+      }
+    });
+    return;
+  }
+
+  // Gemini AI audio transcription endpoint (fallback for Whisper/Web Speech)
+  if (req.url === '/api/gemini-transcribe' && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => body += chunk);
+    req.on('end', () => {
+      try {
+        const data = JSON.parse(body || '{}');
+        const audioBase64 = data.audioBase64 || '';
+        const mimeType = data.mimeType || 'audio/webm';
+        if (!audioBase64) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Missing audioBase64' }));
+          return;
+        }
+        callGeminiAudio(audioBase64, mimeType, (err, transcript) => {
+          if (err) {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: err.message }));
+            return;
+          }
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ transcript: transcript.trim() }));
+        });
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Invalid JSON' }));
+      }
+    });
     return;
   }
 
@@ -155,7 +269,23 @@ Respond ONLY with valid JSON with these exact keys:
   });
 });
 
+function getLocalIpAddresses() {
+  const nets = os.networkInterfaces();
+  const ips = [];
+  for (const name of Object.keys(nets)) {
+    for (const net of nets[name] || []) {
+      if (net.family === 'IPv4' && !net.internal && !net.address.startsWith('169.254')) {
+        ips.push(net.address);
+      }
+    }
+  }
+  return ips;
+}
+
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`MediAssist Web Server is live at http://0.0.0.0:${PORT}`);
-  console.log(`Local Network: http://192.168.0.100:${PORT}`);
+  console.log(`MediAssist Web Server is live at http://localhost:${PORT}`);
+  const ips = getLocalIpAddresses();
+  if (ips.length > 0) {
+    ips.forEach(ip => console.log(`Local Network: http://${ip}:${PORT}`));
+  }
 });

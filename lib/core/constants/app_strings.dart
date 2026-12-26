@@ -29,7 +29,7 @@ class AppStrings {
   // Auth Mobile
   static const String signInWithMobile = 'Sign In with Mobile';
   static const String enterMobileNumber = 'Enter your registered mobile number';
-  static const String devModeWarning = 'Development Mode: Live SMS is not connected yet. Your test OTP will be displayed directly on the next screen.';
+  static const String devModeWarning = 'Live SMS is not connected yet. Your test OTP will be displayed directly on the next screen.';
   static const String mobileNumberLabel = 'Mobile Number';
   static const String getVerificationCode = 'Get Verification Code';
   static const String newToArogyavani = 'New to MediAssist?';
@@ -53,8 +53,8 @@ class AppStrings {
   static const String talkToMediAssist = talkToArogyavani;
   static const String intakeHeroDesc = 'Speak symptoms naturally — clinical AI formats doctor-ready SOAP notes before your turn.';
   static const String startClinicalIntake = 'Start Clinical Intake';
-  static const String languageSupport = '✓ Hindi, English & Regional';
-  static const String summaryGrade = '✓ Physician-grade summary';
+  static const String languageSupport = 'Hindi, English & Regional';
+  static const String summaryGrade = 'Physician-grade summary';
 
   // Quick Access
   static const String quickAccess = 'QUICK ACCESS';

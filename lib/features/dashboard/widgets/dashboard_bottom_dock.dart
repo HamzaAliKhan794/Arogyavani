@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_styles.dart';
 
 class DashboardBottomDock extends StatelessWidget {
   final int activeIndex; // 0: Home, 1: OPD Queue, 3: Records, 4: Account
   final ValueChanged<int> onTabSelected;
   final VoidCallback onMicPressed;
+  final AppLocalizations? l10n;
 
   const DashboardBottomDock({
     super.key,
     required this.activeIndex,
     required this.onTabSelected,
     required this.onMicPressed,
+    this.l10n,
   });
 
   @override
@@ -39,7 +42,7 @@ class DashboardBottomDock extends StatelessWidget {
               // 1. Home
               Expanded(
                 child: _DockItem(
-                  label: 'Home',
+                  label: l10n?.navHome ?? 'Home',
                   icon: Icons.home_outlined,
                   activeIcon: Icons.home_rounded,
                   isActive: activeIndex == 0,
@@ -49,7 +52,7 @@ class DashboardBottomDock extends StatelessWidget {
               // 2. OPD Queue
               Expanded(
                 child: _DockItem(
-                  label: 'OPD Queue',
+                  label: l10n?.navOpdQueue ?? 'OPD Queue',
                   icon: Icons.calendar_month_outlined,
                   activeIcon: Icons.calendar_month_rounded,
                   isActive: activeIndex == 1,
@@ -93,7 +96,7 @@ class DashboardBottomDock extends StatelessWidget {
               // 4. Records
               Expanded(
                 child: _DockItem(
-                  label: 'Records',
+                  label: l10n?.navRecords ?? 'Records',
                   icon: Icons.description_outlined,
                   activeIcon: Icons.description_rounded,
                   isActive: activeIndex == 2,
@@ -103,7 +106,7 @@ class DashboardBottomDock extends StatelessWidget {
               // 5. Account
               Expanded(
                 child: _DockItem(
-                  label: 'Account',
+                  label: l10n?.navAccount ?? 'Account',
                   icon: Icons.person_outline_rounded,
                   activeIcon: Icons.person_rounded,
                   isActive: activeIndex == 3,

@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
+import '../../../core/utils/local_storage_bridge.dart';
 
 class HelpSupportScreen extends StatefulWidget {
   const HelpSupportScreen({super.key});
@@ -13,6 +15,27 @@ class HelpSupportScreen extends StatefulWidget {
 class _HelpSupportScreenState extends State<HelpSupportScreen> {
   final TextEditingController _queryController = TextEditingController();
   String _selectedTopic = 'Voice Intake & Speech';
+  final List<Map<String, String>> _submittedTickets = [];
+
+  @override
+  void initState() {
+    super.initState();
+    final raw = LocalStorageBridge.load('support_tickets');
+    if (raw != null) {
+      try {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        for (final item in decoded) {
+          final m = item as Map<String, dynamic>;
+          _submittedTickets.add({
+            'id': m['id']?.toString() ?? '',
+            'topic': m['topic']?.toString() ?? '',
+            'message': m['message']?.toString() ?? '',
+            'status': m['status']?.toString() ?? 'Submitted',
+          });
+        }
+      } catch (_) {}
+    }
+  }
 
   static const List<Map<String, String>> faqs = [
     {
@@ -51,11 +74,22 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       return;
     }
 
+    final ticketId = 'MA-${1000 + (DateTime.now().millisecondsSinceEpoch % 8999)}';
+    setState(() {
+      _submittedTickets.insert(0, {
+        'id': ticketId,
+        'topic': _selectedTopic,
+        'message': _queryController.text.trim(),
+        'status': 'Submitted',
+      });
+    });
+    LocalStorageBridge.save('support_tickets', jsonEncode(_submittedTickets));
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Support ticket submitted! Ticket #AG-8821 created. We will reply within 2 hours.'),
+      SnackBar(
+        content: Text('Support ticket submitted! Ticket #$ticketId created.'),
         backgroundColor: AppColors.primaryTeal,
-        duration: Duration(seconds: 3),
+        duration: const Duration(seconds: 3),
       ),
     );
     _queryController.clear();
@@ -215,6 +249,41 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 ],
               ),
             ),
+            if (_submittedTickets.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              Text('Your Recent Support Tickets', style: AppStyles.heading3.copyWith(fontSize: 15)),
+              const SizedBox(height: 10),
+              ..._submittedTickets.map((t) => Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardSurface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.borderSubtle),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('#${t['id']} · ${t['topic']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: AppColors.emeraldBg,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(t['status']!, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.emeraldSuccess)),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(t['message']!, style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+                      ],
+                    ),
+                  )),
+            ],
             const SizedBox(height: 24),
           ],
         ),

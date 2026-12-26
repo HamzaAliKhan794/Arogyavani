@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_styles.dart';
 
 class ExploreServicesSection extends StatelessWidget {
   final bool isExpanded;
   final VoidCallback onToggle;
   final ValueChanged<String> onServiceTap;
+  final AppLocalizations? l10n;
 
   const ExploreServicesSection({
     super.key,
     required this.isExpanded,
     required this.onToggle,
     required this.onServiceTap,
+    this.l10n,
   });
 
   @override
@@ -52,7 +55,7 @@ class ExploreServicesSection extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Explore MediAssist',
+                          l10n?.exploreTitle ?? 'Explore MediAssist',
                           style: AppStyles.heading3.copyWith(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -60,7 +63,7 @@ class ExploreServicesSection extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Hospital & digital health services',
+                          l10n?.exploreSubtitle ?? 'Hospital & digital health services',
                           style: AppStyles.bodySmall.copyWith(
                             color: AppColors.textSecondary,
                             fontSize: 12.5,

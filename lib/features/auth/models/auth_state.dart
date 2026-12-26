@@ -50,7 +50,7 @@ class AuthState {
     this.user,
     this.phoneNumber,
     this.devTestOtp,
-    this.userName = 'HAMZA',
+    this.userName = 'Patient',
     this.errorMessage,
     this.workflowStep = 1,
     this.isShowcaseMode = false,

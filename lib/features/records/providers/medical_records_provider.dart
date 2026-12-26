@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_config.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/utils/local_storage_bridge.dart';
 import '../../auth/models/auth_state.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../data/api_document_remote_data_source.dart';
@@ -131,6 +133,7 @@ class MedicalRecordsState {
   final List<ApiMedicalDocument> apiDocuments;
   final ApiMedicalDocumentDownload? activeDownload;
   final bool isMock;
+  final List<String> reminders;
 
   const MedicalRecordsState({
     required this.opdVisits,
@@ -151,6 +154,7 @@ class MedicalRecordsState {
     this.apiDocuments = const [],
     this.activeDownload,
     this.isMock = false,
+    this.reminders = const [],
   });
 
   MedicalRecordsState copyWith({
@@ -177,6 +181,7 @@ class MedicalRecordsState {
     ApiMedicalDocumentDownload? activeDownload,
     bool clearActiveDownload = false,
     bool? isMock,
+    List<String>? reminders,
   }) {
     return MedicalRecordsState(
       opdVisits: opdVisits ?? this.opdVisits,
@@ -197,6 +202,7 @@ class MedicalRecordsState {
       apiDocuments: apiDocuments ?? this.apiDocuments,
       activeDownload: clearActiveDownload ? null : (activeDownload ?? this.activeDownload),
       isMock: isMock ?? this.isMock,
+      reminders: reminders ?? this.reminders,
     );
   }
 }
@@ -214,7 +220,7 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
       } else if (!next.isAuthenticated && (previous?.isAuthenticated ?? false)) {
         state = state.copyWith(
           apiDocuments: const [],
-          uploadedDocuments: isMock ? _initialDocuments : const [],
+          uploadedDocuments: const [],
           clearDocumentsError: true,
           clearUploadError: true,
           clearDeleteError: true,
@@ -227,15 +233,106 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
     });
     _startTimer();
 
+    List<String> restoredReminders = const [];
+    final rawReminders = LocalStorageBridge.load('reminders');
+    if (rawReminders != null) {
+      try {
+        final decoded = jsonDecode(rawReminders) as List<dynamic>;
+        restoredReminders = decoded.map((e) => e.toString()).toList();
+      } catch (_) {}
+    }
+
+    List<OpdVisit> restoredVisits = const [];
+    final rawVisits = LocalStorageBridge.load('opd_visits');
+    if (rawVisits != null) {
+      try {
+        final decoded = jsonDecode(rawVisits) as List<dynamic>;
+        restoredVisits = decoded.map((e) {
+          final m = e as Map<String, dynamic>;
+          return OpdVisit(
+            id: m['id']?.toString() ?? '',
+            tokenNumber: m['tokenNumber']?.toString() ?? 'Live Intake',
+            doctorName: m['doctorName']?.toString() ?? 'Pending Doctor Review',
+            specialty: m['specialty']?.toString() ?? 'AI Voice Intake',
+            clinicOrHospital: m['clinicOrHospital']?.toString() ?? 'MediAssist OPD',
+            visitDate: DateTime.tryParse(m['visitDate']?.toString() ?? '') ?? DateTime.now(),
+            visitTime: m['visitTime']?.toString() ?? '',
+            status: OpdVisitStatus.waitingInQueue,
+            chiefComplaints: (m['chiefComplaints'] as List<dynamic>?)?.map((c) => c.toString()).toList() ?? const [],
+            diagnosis: m['diagnosis']?.toString() ?? 'Awaiting physician review',
+            soapSummaryAvailable: true,
+          );
+        }).toList();
+      } catch (_) {}
+    }
+
     return MedicalRecordsState(
-      opdVisits: _initialVisits,
-      labReports: _initialLabs,
-      prescriptions: _initialPrescriptions,
-      uploadedDocuments: isMock ? _initialDocuments : const [],
+      opdVisits: restoredVisits,
+      labReports: const [],
+      prescriptions: const [],
+      uploadedDocuments: const [],
       activeShareSession: _createDefaultShareSession(),
       uploadDraft: UploadDraft(documentDate: DateTime.now()),
       isMock: isMock,
+      reminders: restoredReminders,
     );
+  }
+
+  /// Adds a real AI Scribe intake to OPD Visits and persists it in localStorage.
+  void addOpdVisitFromReport({
+    required String tokenNumber,
+    required List<String> chiefComplaints,
+    required String provisionalAssessment,
+  }) {
+    final now = DateTime.now();
+    final hh = now.hour.toString().padLeft(2, '0');
+    final mm = now.minute.toString().padLeft(2, '0');
+    final visit = OpdVisit(
+      id: 'visit-${now.millisecondsSinceEpoch}',
+      tokenNumber: tokenNumber,
+      doctorName: 'Pending Doctor Review',
+      specialty: 'AI Voice Intake',
+      clinicOrHospital: 'MediAssist OPD',
+      visitDate: now,
+      visitTime: '$hh:$mm',
+      status: OpdVisitStatus.waitingInQueue,
+      chiefComplaints: chiefComplaints,
+      diagnosis: provisionalAssessment,
+      soapSummaryAvailable: true,
+    );
+    final updated = [visit, ...state.opdVisits];
+    state = state.copyWith(opdVisits: updated);
+    try {
+      final encoded = updated.map((v) => {
+            'id': v.id,
+            'tokenNumber': v.tokenNumber,
+            'doctorName': v.doctorName,
+            'specialty': v.specialty,
+            'clinicOrHospital': v.clinicOrHospital,
+            'visitDate': v.visitDate.toIso8601String(),
+            'visitTime': v.visitTime,
+            'chiefComplaints': v.chiefComplaints,
+            'diagnosis': v.diagnosis,
+          }).toList();
+      LocalStorageBridge.save('opd_visits', jsonEncode(encoded));
+    } catch (_) {}
+  }
+
+  /// Saves a medicine reminder and persists it in browser localStorage.
+  void addReminder(String reminderLabel) {
+    final trimmed = reminderLabel.trim();
+    if (trimmed.isEmpty) return;
+    if (state.reminders.contains(trimmed)) return;
+    final updated = [trimmed, ...state.reminders];
+    state = state.copyWith(reminders: updated);
+    LocalStorageBridge.save('reminders', jsonEncode(updated));
+  }
+
+  /// Removes a medicine reminder and persists the update in browser localStorage.
+  void removeReminder(String reminderLabel) {
+    final updated = state.reminders.where((r) => r != reminderLabel).toList();
+    state = state.copyWith(reminders: updated);
+    LocalStorageBridge.save('reminders', jsonEncode(updated));
   }
 
   void _startTimer() {
@@ -611,10 +708,13 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
 
   void extendSessionTime([Duration extension = const Duration(minutes: 15)]) {
     final cur = state.activeShareSession;
-    final newExpiry = cur.expiresAt.add(extension);
+    final baseTime = cur.expiresAt.isAfter(DateTime.now()) ? cur.expiresAt : DateTime.now();
+    final newExpiry = baseTime.add(extension);
+    final newTotal = newExpiry.difference(cur.createdAt);
     state = state.copyWith(
       activeShareSession: cur.copyWith(
         expiresAt: newExpiry,
+        totalDuration: newTotal > cur.totalDuration ? newTotal : cur.totalDuration,
         status: ShareSessionStatus.active,
       ),
     );
@@ -659,8 +759,8 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
   static DoctorShareSession _createDefaultShareSession() {
     return DoctorShareSession(
       sessionId: 'SES-9955-4892',
-      tokenNumber: 'Token #12',
-      patientName: 'HAMZALI KHAN',
+      tokenNumber: 'Live Pass',
+      patientName: 'Patient',
       accessPin: 'AV-4892',
       createdAt: DateTime.now(),
       expiresAt: DateTime.now().add(const Duration(minutes: 15)),
@@ -672,14 +772,7 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
       shareLabReports: true,
       sharePrescriptions: true,
       shareUploadedDocuments: false,
-      accessLogs: [
-        AccessLogEntry(
-          doctorName: 'Dr. Rajesh Sharma, MD',
-          departmentOrRoom: 'OPD Consultation Room 4',
-          accessedAt: DateTime.now().subtract(const Duration(minutes: 2)),
-          action: 'Scanned QR Code · Verified Patient Identity',
-        ),
-      ],
+      accessLogs: const [],
     );
   }
 

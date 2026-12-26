@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:js_interop';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +9,9 @@ import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
 import '../models/medical_record_model.dart';
 import '../providers/medical_records_provider.dart';
+
+@JS('pickMedicalFile')
+external JSPromise<JSString> _pickWebMedicalFile(JSString accept);
 
 class MedicalDocumentUploadScreen extends ConsumerStatefulWidget {
   const MedicalDocumentUploadScreen({super.key});
@@ -16,6 +22,42 @@ class MedicalDocumentUploadScreen extends ConsumerStatefulWidget {
 
 class _MedicalDocumentUploadScreenState extends ConsumerState<MedicalDocumentUploadScreen> {
   bool _isProcessingUpload = false;
+
+  Future<void> _pickRealFileOrFallback({
+    required String accept,
+    required String fallbackName,
+    required String fallbackType,
+    required String fallbackSize,
+    required String defaultTitle,
+    required DocumentCategory defaultCategory,
+  }) async {
+    if (kIsWeb) {
+      try {
+        final rawJson = (await _pickWebMedicalFile(accept.toJS).toDart).toDart;
+        if (rawJson.isEmpty) return; // User cancelled
+        final parsed = jsonDecode(rawJson) as Map<String, dynamic>;
+        final name = parsed['name']?.toString() ?? fallbackName;
+        final type = parsed['type']?.toString() ?? fallbackType;
+        final size = parsed['sizeLabel']?.toString() ?? fallbackSize;
+        final title = name.contains('.') ? name.substring(0, name.lastIndexOf('.')) : name;
+        _handleSelectFile(
+          name: name,
+          type: type,
+          size: size,
+          defaultTitle: title.replaceAll('_', ' ').replaceAll('-', ' '),
+          defaultCategory: defaultCategory,
+        );
+        return;
+      } catch (_) {}
+    }
+    _handleSelectFile(
+      name: fallbackName,
+      type: fallbackType,
+      size: fallbackSize,
+      defaultTitle: defaultTitle,
+      defaultCategory: defaultCategory,
+    );
+  }
 
   void _handleSelectFile({
     required String name,
@@ -145,10 +187,11 @@ class _MedicalDocumentUploadScreenState extends ConsumerState<MedicalDocumentUpl
                 iconColor: AppColors.medicalBlue,
                 title: 'Browse Files (PDF / Document)',
                 subtitle: 'Choose clinical records or lab PDFs from your device',
-                onTap: () => _handleSelectFile(
-                  name: 'Thyroid_Profile_Report.pdf',
-                  type: 'PDF',
-                  size: '1.8 MB',
+                onTap: () => _pickRealFileOrFallback(
+                  accept: '.pdf,.png,.jpg,.jpeg',
+                  fallbackName: 'Thyroid_Profile_Report.pdf',
+                  fallbackType: 'PDF',
+                  fallbackSize: '1.8 MB',
                   defaultTitle: 'Thyroid Function Test (TFT)',
                   defaultCategory: DocumentCategory.labReport,
                 ),
@@ -160,10 +203,11 @@ class _MedicalDocumentUploadScreenState extends ConsumerState<MedicalDocumentUpl
                 iconColor: AppColors.warningText,
                 title: 'Scan Document with Camera',
                 subtitle: 'Snap a clear photo of physical prescription or bill',
-                onTap: () => _handleSelectFile(
-                  name: 'Camera_Prescription_Scan_01.jpg',
-                  type: 'JPG',
-                  size: '2.4 MB',
+                onTap: () => _pickRealFileOrFallback(
+                  accept: 'image/*',
+                  fallbackName: 'Camera_Prescription_Scan_01.jpg',
+                  fallbackType: 'JPG',
+                  fallbackSize: '2.4 MB',
                   defaultTitle: 'Prescription Slip - Apollo Clinic',
                   defaultCategory: DocumentCategory.prescription,
                 ),
@@ -175,74 +219,13 @@ class _MedicalDocumentUploadScreenState extends ConsumerState<MedicalDocumentUpl
                 iconColor: AppColors.emeraldSuccess,
                 title: 'Select from Photo Gallery',
                 subtitle: 'Upload existing scan or medical photograph',
-                onTap: () => _handleSelectFile(
-                  name: 'Knee_Joint_MRI_Scan.png',
-                  type: 'PNG',
-                  size: '3.1 MB',
+                onTap: () => _pickRealFileOrFallback(
+                  accept: 'image/png,image/jpeg,image/webp',
+                  fallbackName: 'Knee_Joint_MRI_Scan.png',
+                  fallbackType: 'PNG',
+                  fallbackSize: '3.1 MB',
                   defaultTitle: 'Knee Joint Diagnostic Scan',
                   defaultCategory: DocumentCategory.scanOrXray,
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Development Preloaded Samples
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.borderSubtle),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.bolt_rounded, size: 18, color: AppColors.medicalBlue),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Test with Sample Clinical Documents',
-                          style: AppStyles.bodySmall.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.medicalBlue,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    _QuickSampleButton(
-                      label: 'Sample Blood Lab Report (PDF)',
-                      onTap: () => _handleSelectFile(
-                        name: 'Serum_Electrolytes_Report.pdf',
-                        type: 'PDF',
-                        size: '1.2 MB',
-                        defaultTitle: 'Serum Electrolytes & Renal Panel',
-                        defaultCategory: DocumentCategory.labReport,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _QuickSampleButton(
-                      label: 'Sample Orthopedic X-Ray (JPG)',
-                      onTap: () => _handleSelectFile(
-                        name: 'Lumbar_Spine_XRay.jpg',
-                        type: 'JPG',
-                        size: '4.1 MB',
-                        defaultTitle: 'Lumbar Spine AP/Lateral X-Ray',
-                        defaultCategory: DocumentCategory.scanOrXray,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _QuickSampleButton(
-                      label: 'Sample Hospital Discharge Summary (PDF)',
-                      onTap: () => _handleSelectFile(
-                        name: 'Discharge_Summary_MaxHealthcare.pdf',
-                        type: 'PDF',
-                        size: '2.8 MB',
-                        defaultTitle: 'Inpatient Discharge Summary',
-                        defaultCategory: DocumentCategory.dischargeSummary,
-                      ),
-                    ),
-                  ],
                 ),
               ),
             ],

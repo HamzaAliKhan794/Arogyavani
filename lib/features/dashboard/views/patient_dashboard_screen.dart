@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
@@ -9,11 +10,13 @@ import '../../../core/widgets/arogyavani_badge.dart';
 import '../../../core/widgets/global_state_views.dart';
 import '../../../core/widgets/security_lock_footer.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../profile/providers/profile_provider.dart';
 import '../../voice_intake/views/clinical_voice_intake_sheet.dart';
 import '../providers/dashboard_provider.dart';
 import '../widgets/clinical_workflow_tracker.dart';
 import '../widgets/dashboard_bottom_dock.dart';
 import '../widgets/dashboard_modals.dart';
+import '../widgets/explore_service_modals.dart';
 import '../widgets/explore_services_section.dart';
 import '../widgets/hero_intake_card.dart';
 import '../widgets/quick_access_grid.dart';
@@ -25,11 +28,18 @@ class PatientDashboardScreen extends ConsumerWidget {
     ClinicalVoiceIntakeSheet.show(context);
   }
 
-  void _showAccountMenu(BuildContext context, WidgetRef ref) {
+  void _showAccountMenu(BuildContext parentContext, WidgetRef ref) {
+    final authState = ref.read(authProvider);
+    final displayName = authState.userName.isNotEmpty ? authState.userName : 'Patient';
+    final displayPhone = (authState.phoneNumber != null && authState.phoneNumber!.isNotEmpty)
+        ? authState.phoneNumber!
+        : 'Not set';
+    final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'P';
+
     showModalBottomSheet(
-      context: context,
+      context: parentContext,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
+      builder: (sheetContext) => Container(
         padding: const EdgeInsets.all(24),
         decoration: const BoxDecoration(
           color: AppColors.cardSurface,
@@ -50,9 +60,9 @@ class PatientDashboardScreen extends ConsumerWidget {
             CircleAvatar(
               radius: 30,
               backgroundColor: AppColors.medicalBlueSoft,
-              child: const Text(
-                'H',
-                style: TextStyle(
+              child: Text(
+                initial,
+                style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                   color: AppColors.medicalBlue,
@@ -60,16 +70,16 @@ class PatientDashboardScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 10),
-            Text('HAMZA', style: AppStyles.heading2.copyWith(fontSize: 18)),
-            Text('+91 9955739705 · Patient ID: AR-9955', style: AppStyles.bodySmall),
+            Text(displayName, style: AppStyles.heading2.copyWith(fontSize: 18)),
+            Text(displayPhone, style: AppStyles.bodySmall),
             const SizedBox(height: 16),
             ListTile(
               leading: const Icon(Icons.person_outline_rounded, color: AppColors.medicalBlue),
               title: Text('View Health Profile & Settings', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
               trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
               onTap: () {
-                Navigator.pop(context);
-                context.push(AppRoutes.patientProfile);
+                Navigator.pop(sheetContext);
+                parentContext.push(AppRoutes.patientProfile);
               },
             ),
             const Divider(height: 1, color: AppColors.borderSubtle),
@@ -77,12 +87,12 @@ class PatientDashboardScreen extends ConsumerWidget {
               leading: const Icon(Icons.logout_rounded, color: AppColors.coralError),
               title: Text('Sign Out', style: AppStyles.bodyMedium.copyWith(color: AppColors.coralError)),
               onTap: () {
-                Navigator.pop(context);
+                Navigator.pop(sheetContext);
                 LogoutConfirmationDialog.show(
-                  context,
+                  parentContext,
                   onConfirmLogout: () {
                     ref.read(authProvider.notifier).signOut();
-                    context.go(AppRoutes.roleSelection);
+                    parentContext.go(AppRoutes.roleSelection);
                   },
                 );
               },
@@ -97,7 +107,9 @@ class PatientDashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboardState = ref.watch(dashboardProvider);
     final authState = ref.watch(authProvider);
-    final userName = authState.userName.isNotEmpty ? authState.userName : 'HAMZA';
+    final appLang = ref.watch(profileProvider).languagePreferences.appLanguage;
+    final l10n = AppLocalizations(appLang);
+    final userName = authState.userName.isNotEmpty ? authState.userName : 'Patient';
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
@@ -211,7 +223,7 @@ class PatientDashboardScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${dashboardState.greeting}, $userName 👋',
+                          '${l10n.greetingFor(dashboardState.greeting)}, $userName 👋',
                           style: AppStyles.heading1.copyWith(
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
@@ -220,7 +232,7 @@ class PatientDashboardScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          AppStrings.aiClinicalIntakeHub,
+                          l10n.aiClinicalIntakeHub,
                           style: AppStyles.subtitle.copyWith(
                             fontSize: 13,
                             color: AppColors.textSecondary,
@@ -241,12 +253,14 @@ class PatientDashboardScreen extends ConsumerWidget {
 
               // 2. Hero AI Clinical Intake Card
               HeroIntakeCard(
+                l10n: l10n,
                 onStartIntake: () => _showIntakeEntryPoint(context),
               ),
               const SizedBox(height: 24),
 
               // 3. Quick Access Grid
               QuickAccessGrid(
+                l10n: l10n,
                 onOpdVisitsTap: () {
                   if (GoRouter.maybeOf(context) != null) {
                     context.push(AppRoutes.opdVisitsHistory);
@@ -280,6 +294,7 @@ class PatientDashboardScreen extends ConsumerWidget {
 
               // 4. Four-Stage Clinical Workflow Tracker
               ClinicalWorkflowTracker(
+                l10n: l10n,
                 currentStep: dashboardState.currentWorkflowStep,
                 onStepTap: (step) {
                   ref.read(dashboardProvider.notifier).setWorkflowStep(step);
@@ -308,9 +323,10 @@ class PatientDashboardScreen extends ConsumerWidget {
 
               // 5. Explore Arogyavani Collapsible Section
               ExploreServicesSection(
+                l10n: l10n,
                 isExpanded: dashboardState.isExploreExpanded,
                 onToggle: () => ref.read(dashboardProvider.notifier).toggleExploreExpanded(),
-                onServiceTap: (service) => DashboardModals.showServiceDetail(context, service),
+                onServiceTap: (service) => ExploreServiceModals.show(context, service),
               ),
               const SizedBox(height: 16),
 
@@ -323,23 +339,28 @@ class PatientDashboardScreen extends ConsumerWidget {
       ),
       // 7. Fixed Bottom Navigation Dock with Central Mic Button
       bottomNavigationBar: DashboardBottomDock(
+        l10n: l10n,
         activeIndex: dashboardState.activeTab,
-        onTabSelected: (index) {
-          ref.read(dashboardProvider.notifier).setActiveTab(index);
-          if (index == 1) {
+        onTabSelected: (index) async {
+          if (index == 0) {
+            ref.read(dashboardProvider.notifier).setActiveTab(0);
+          } else if (index == 1) {
             if (GoRouter.maybeOf(context) != null) {
-              context.push(AppRoutes.opdVisitsHistory);
+              await context.push(AppRoutes.opdVisitsHistory);
+              ref.read(dashboardProvider.notifier).setActiveTab(0);
             } else {
               DashboardModals.showOpdVisitsModal(context);
             }
           } else if (index == 2) {
             if (GoRouter.maybeOf(context) != null) {
-              context.push(AppRoutes.medicalRecords);
+              await context.push(AppRoutes.medicalRecords);
+              ref.read(dashboardProvider.notifier).setActiveTab(0);
             } else {
               DashboardModals.showLabReportsModal(context);
             }
           } else if (index == 3) {
             _showAccountMenu(context, ref);
+            ref.read(dashboardProvider.notifier).setActiveTab(0);
           }
         },
         onMicPressed: () => _showIntakeEntryPoint(context),

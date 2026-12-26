@@ -35,6 +35,13 @@
     // Browser Speech Recognition for live microphone intake
     window.mediAssistLiveTranscript = "";
     window.mediAssistRecognitionActive = false;
+    window.mediAssistSpeechLang = "en-IN";
+
+    window.setSpeechLanguage = function(lang) {
+      if (lang && typeof lang === 'string') {
+        window.mediAssistSpeechLang = lang;
+      }
+    };
 
     window.startSpeechRecognition = function() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -51,7 +58,7 @@
         const recognition = new SpeechRecognition();
         recognition.continuous = true;
         recognition.interimResults = true;
-        recognition.lang = 'en-US';
+        recognition.lang = window.mediAssistSpeechLang || 'en-IN';
 
         recognition.onstart = function() {
           console.log("[SpeechRecognition] Started listening...");
@@ -95,6 +102,307 @@
       }
       window.mediAssistRecognitionActive = false;
       return window.mediAssistLiveTranscript;
+    };
+
+    // Real Browser Audio Recording & Playback (MediaRecorder + HTMLAudioElement)
+    window.mediAssistAudioUrl = "";
+    window.mediAssistAudioBase64 = "";
+    window.mediAssistAudioMime = "audio/webm";
+    window._maMediaRecorder = null;
+    window._maAudioChunks = [];
+    window._maAudioElement = null;
+    window._maStream = null;
+
+    window.startAudioCapture = function() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      try {
+        if (window._maAudioElement) {
+          window._maAudioElement.pause();
+          window._maAudioElement = null;
+        }
+        if (window.mediAssistAudioUrl) {
+          URL.revokeObjectURL(window.mediAssistAudioUrl);
+          window.mediAssistAudioUrl = "";
+        }
+        window.mediAssistAudioBase64 = "";
+        window._maAudioChunks = [];
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream) {
+          window._maStream = stream;
+          var mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+            ? 'audio/webm;codecs=opus'
+            : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4');
+          window.mediAssistAudioMime = mime.split(';')[0];
+          var rec = new MediaRecorder(stream, { mimeType: mime });
+          rec.ondataavailable = function(e) {
+            if (e.data && e.data.size > 0) window._maAudioChunks.push(e.data);
+          };
+          rec.onstop = function() {
+            var blob = new Blob(window._maAudioChunks, { type: window.mediAssistAudioMime });
+            window.mediAssistAudioUrl = URL.createObjectURL(blob);
+            var reader = new FileReader();
+            reader.onloadend = function() {
+              var res = reader.result || "";
+              var idx = res.indexOf(',');
+              window.mediAssistAudioBase64 = idx >= 0 ? res.slice(idx + 1) : res;
+            };
+            reader.readAsDataURL(blob);
+            if (window._maStream) {
+              window._maStream.getTracks().forEach(function(t) { t.stop(); });
+              window._maStream = null;
+            }
+          };
+          rec.start();
+          window._maMediaRecorder = rec;
+        }).catch(function(err) {
+          console.warn("[MediaRecorder] Mic access error:", err);
+        });
+      } catch (err) {
+        console.warn("[MediaRecorder] Error:", err);
+      }
+    };
+
+    window.stopAudioCapture = function() {
+      try {
+        if (window._maMediaRecorder && window._maMediaRecorder.state !== 'inactive') {
+          window._maMediaRecorder.stop();
+        }
+      } catch (_) {}
+    };
+
+    window.playRecordedAudio = function() {
+      if (!window.mediAssistAudioUrl) return false;
+      try {
+        if (!window._maAudioElement || window._maAudioElement.src !== window.mediAssistAudioUrl) {
+          window._maAudioElement = new Audio(window.mediAssistAudioUrl);
+        }
+        window._maAudioElement.currentTime = 0;
+        window._maAudioElement.play().catch(function(_) {});
+        return true;
+      } catch (_) { return false; }
+    };
+
+    window.pauseRecordedAudio = function() {
+      try {
+        if (window._maAudioElement) window._maAudioElement.pause();
+      } catch (_) {}
+    };
+
+    // Real Browser File Picker for Medical Document Upload
+    window.pickMedicalFile = function(accept) {
+      return new Promise(function(resolve) {
+        var input = document.createElement('input');
+        input.type = 'file';
+        input.accept = accept || '.pdf,.png,.jpg,.jpeg';
+        input.style.display = 'none';
+        var resolved = false;
+        function done(val) {
+          if (resolved) return;
+          resolved = true;
+          try { document.body.removeChild(input); } catch (_) {}
+          resolve(val);
+        }
+        input.onchange = function() {
+          var file = input.files && input.files[0];
+          if (!file) { done(""); return; }
+          var sizeLabel = file.size >= 1048576
+            ? (file.size / 1048576).toFixed(1) + ' MB'
+            : Math.max(1, Math.round(file.size / 1024)) + ' KB';
+          var ext = (file.name.split('.').pop() || 'PDF').toUpperCase();
+          done(JSON.stringify({
+            name: file.name,
+            type: ext,
+            sizeLabel: sizeLabel,
+            sizeBytes: file.size,
+            mimeType: file.type || 'application/octet-stream'
+          }));
+        };
+        input.oncancel = function() { done(""); };
+        document.body.appendChild(input);
+        input.click();
+      });
+    };
+
+    // Real Browser File Download (for Lab Reports / Summary exports)
+    window.downloadTextFile = function(filename, content, mimeType) {
+      try {
+        var blob = new Blob([content], { type: mimeType || 'text/plain;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename || 'report.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+        return true;
+      } catch (_) { return false; }
+    };
+
+    // LocalStorage Helpers for persistence without external database
+    (function() {
+      try {
+        if (localStorage.getItem('mediassist_clean_v2') !== '1') {
+          var prof = localStorage.getItem('mediassist_profile_prefs') || '';
+          if (prof.indexOf('HAMZALI') >= 0 || prof.indexOf('Fatima Khan') >= 0) {
+            localStorage.removeItem('mediassist_profile_prefs');
+          }
+          var rems = localStorage.getItem('mediassist_reminders') || '';
+          if (rems.indexOf('Telmisartan') >= 0 || rems.indexOf('Atorvastatin') >= 0 || rems.indexOf('Dr. Rajesh Sharma') >= 0) {
+            localStorage.removeItem('mediassist_reminders');
+          }
+          localStorage.setItem('mediassist_clean_v2', '1');
+        }
+      } catch (_) {}
+    })();
+    window.maSaveLocal = function(key, value) {
+      try { localStorage.setItem('mediassist_' + key, value); } catch (_) {}
+    };
+    window.maLoadLocal = function(key) {
+      try { return localStorage.getItem('mediassist_' + key) || ""; } catch (_) { return ""; }
+    };
+
+    // Open external URL or tel: link cleanly in browser
+    window.maOpenUrl = function(url) {
+      try {
+        if (!url) return false;
+        if (url.indexOf('tel:') === 0) {
+          window.location.href = url;
+        } else {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+        return true;
+      } catch (_) { return false; }
+    };
+
+    // Free Nearby Hospitals lookup via browser GPS + OpenStreetMap Overpass API (no API key needed)
+    window.maFindNearbyHospitals = function() {
+      return new Promise(function(resolve) {
+        if (!navigator.geolocation) {
+          resolve(JSON.stringify({ error: 'Location (GPS) is not supported in this browser.' }));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(function(pos) {
+          var lat = pos.coords.latitude;
+          var lon = pos.coords.longitude;
+          var query = '[out:json][timeout:12];(node["amenity"="hospital"](around:6000,' + lat + ',' + lon + ');way["amenity"="hospital"](around:6000,' + lat + ',' + lon + ');node["amenity"="clinic"](around:4000,' + lat + ',' + lon + '););out center 10;';
+          fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(query))
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+              var items = [];
+              var els = (data && data.elements) || [];
+              for (var i = 0; i < els.length; i++) {
+                var el = els[i];
+                var tags = el.tags || {};
+                if (!tags.name) continue;
+                var hLat = el.lat || (el.center && el.center.lat) || lat;
+                var hLon = el.lon || (el.center && el.center.lon) || lon;
+                items.push({
+                  name: tags.name,
+                  address: tags['addr:full'] || tags['addr:street'] || tags['addr:city'] || (tags.amenity === 'clinic' ? 'Clinic nearby' : 'Hospital nearby'),
+                  phone: tags.phone || tags['contact:phone'] || '',
+                  mapUrl: 'https://www.google.com/maps/search/?api=1&query=' + hLat + ',' + hLon
+                });
+                if (items.length >= 8) break;
+              }
+              resolve(JSON.stringify({ items: items }));
+            })
+            .catch(function() {
+              resolve(JSON.stringify({ error: 'Could not reach OpenStreetMap right now. You can add hospitals manually below.' }));
+            });
+        }, function(err) {
+          resolve(JSON.stringify({ error: 'Location permission denied. Allow location access or add hospitals manually below.' }));
+        }, { timeout: 10000 });
+      });
+    };
+
+    // Live Webcam QR Scanner overlay using getUserMedia + native BarcodeDetector
+    window._maQrStream = null;
+    window._maQrTimer = null;
+    window._maQrOverlay = null;
+
+    window.stopQrCameraScan = function() {
+      if (window._maQrTimer) {
+        clearInterval(window._maQrTimer);
+        window._maQrTimer = null;
+      }
+      if (window._maQrStream) {
+        try { window._maQrStream.getTracks().forEach(function(t) { t.stop(); }); } catch (_) {}
+        window._maQrStream = null;
+      }
+      if (window._maQrOverlay && window._maQrOverlay.parentNode) {
+        try { window._maQrOverlay.parentNode.removeChild(window._maQrOverlay); } catch (_) {}
+        window._maQrOverlay = null;
+      }
+    };
+
+    window.startQrCameraScan = function() {
+      return new Promise(function(resolve) {
+        window.stopQrCameraScan();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          resolve("ERROR:Camera API not available in this browser.");
+          return;
+        }
+        var overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.92);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;font-family:sans-serif;color:#fff;';
+        var title = document.createElement('div');
+        title.textContent = 'Point camera at patient QR code';
+        title.style.cssText = 'font-size:18px;font-weight:700;margin-bottom:14px;';
+        var video = document.createElement('video');
+        video.setAttribute('playsinline', 'true');
+        video.autoplay = true;
+        video.muted = true;
+        video.style.cssText = 'width:min(360px,90vw);height:min(360px,60vh);object-fit:cover;border-radius:18px;border:3px solid #10b981;background:#000;';
+        var status = document.createElement('div');
+        status.textContent = 'Initializing camera...';
+        status.style.cssText = 'margin-top:12px;font-size:13px;color:#cbd5e1;text-align:center;';
+        var cancelBtn = document.createElement('button');
+        cancelBtn.textContent = 'Cancel Scan';
+        cancelBtn.style.cssText = 'margin-top:18px;padding:10px 22px;border:none;border-radius:10px;background:#ef4444;color:#fff;font-size:14px;font-weight:700;cursor:pointer;';
+        var done = false;
+        function finish(val) {
+          if (done) return;
+          done = true;
+          window.stopQrCameraScan();
+          resolve(val);
+        }
+        cancelBtn.onclick = function() { finish(""); };
+        overlay.appendChild(title);
+        overlay.appendChild(video);
+        overlay.appendChild(status);
+        overlay.appendChild(cancelBtn);
+        document.body.appendChild(overlay);
+        window._maQrOverlay = overlay;
+
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function(stream) {
+          if (done) { stream.getTracks().forEach(function(t) { t.stop(); }); return; }
+          window._maQrStream = stream;
+          video.srcObject = stream;
+          video.play().catch(function(_) {});
+          if (typeof BarcodeDetector === 'undefined') {
+            status.textContent = 'Live QR decoding is supported in Chrome / Edge / Android. Please use Enter PIN or Simulate Scan.';
+            return;
+          }
+          var detector;
+          try {
+            detector = new BarcodeDetector({ formats: ['qr_code'] });
+          } catch (_) {
+            status.textContent = 'QR detector unavailable on this browser. Please use Enter PIN or Simulate Scan.';
+            return;
+          }
+          status.textContent = 'Scanning for QR code...';
+          window._maQrTimer = setInterval(function() {
+            if (done || video.readyState < 2) return;
+            detector.detect(video).then(function(codes) {
+              if (!done && codes && codes.length > 0 && codes[0].rawValue) {
+                finish(codes[0].rawValue);
+              }
+            }).catch(function(_) {});
+          }, 250);
+        }).catch(function(err) {
+          status.textContent = 'Camera access denied or unavailable.';
+          setTimeout(function() { finish("ERROR:" + (err && err.message ? err.message : 'Camera unavailable')); }, 900);
+        });
+      });
     };
   </script>
 </head>

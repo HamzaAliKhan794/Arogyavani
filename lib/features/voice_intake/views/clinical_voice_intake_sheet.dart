@@ -5,14 +5,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:web/web.dart' as web;
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/arogyavani_badge.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../profile/providers/profile_provider.dart';
 import '../providers/voice_intake_provider.dart';
 import '../widgets/audio_waveform_visualizer.dart';
 import '../widgets/mic_record_button.dart';
 import 'voice_recording_history_sheet.dart';
+
+@JS('setSpeechLanguage')
+external void _setWebSpeechLang(JSString lang);
 
 @JS('startSpeechRecognition')
 external void _startWebSpeech();
@@ -22,6 +27,18 @@ external JSString? _stopWebSpeech();
 
 @JS('mediAssistLiveTranscript')
 external JSString? _getLiveWebTranscript();
+
+@JS('startAudioCapture')
+external void _startAudioCapture();
+
+@JS('stopAudioCapture')
+external void _stopAudioCapture();
+
+@JS('playRecordedAudio')
+external JSBoolean _playRecordedAudio();
+
+@JS('pauseRecordedAudio')
+external void _pauseRecordedAudio();
 
 class ClinicalVoiceIntakeSheet extends ConsumerStatefulWidget {
   const ClinicalVoiceIntakeSheet({super.key});
@@ -75,6 +92,7 @@ class _ClinicalVoiceIntakeSheetState extends ConsumerState<ClinicalVoiceIntakeSh
   Widget build(BuildContext context) {
     final intakeState = ref.watch(voiceIntakeProvider);
     final notifier = ref.read(voiceIntakeProvider.notifier);
+    final l10n = AppLocalizations(ref.watch(profileProvider).languagePreferences.appLanguage);
     final status = intakeState.status;
 
     double playbackProgress = 0.0;
@@ -115,7 +133,12 @@ class _ClinicalVoiceIntakeSheetState extends ConsumerState<ClinicalVoiceIntakeSh
               children: [
                 if (status.isCaptured || status.isPlaying || status.isRecording || status.isPaused)
                   InkWell(
-                    onTap: () => notifier.reRecord(),
+                    onTap: () {
+                      _pollTimer?.cancel();
+                      _symptomsController.clear();
+                      notifier.reRecord();
+                      setState(() {});
+                    },
                     borderRadius: BorderRadius.circular(999),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -172,35 +195,6 @@ class _ClinicalVoiceIntakeSheetState extends ConsumerState<ClinicalVoiceIntakeSh
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    InkWell(
-                      key: const Key('load_showcase_demo_voice_header_chip'),
-                      onTap: () => notifier.loadShowcaseDemoSample(),
-                      borderRadius: BorderRadius.circular(999),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFEF3C7),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: const Color(0xFFF59E0B), width: 1),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.bolt_rounded, size: 13, color: Color(0xFFD97706)),
-                            const SizedBox(width: 3),
-                            Text(
-                              'Demo Voice',
-                              style: AppStyles.badgeText.copyWith(
-                                color: const Color(0xFFB45309),
-                                fontWeight: FontWeight.w700,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                     const SizedBox(width: 8),
                     ArogyavaniBadge.soapAi(),
                   ],
@@ -211,7 +205,7 @@ class _ClinicalVoiceIntakeSheetState extends ConsumerState<ClinicalVoiceIntakeSh
 
             // 2. Heading
             Text(
-              'Clinical Voice Intake',
+              l10n.voiceIntakeTitle,
               style: AppStyles.heading2.copyWith(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
@@ -223,7 +217,7 @@ class _ClinicalVoiceIntakeSheetState extends ConsumerState<ClinicalVoiceIntakeSh
 
             // 3. Subtitle (Hindi, English, Regional)
             Text(
-              'Speak naturally in Hindi, English, or Regional',
+              l10n.voiceIntakeSubtitle,
               style: AppStyles.subtitle.copyWith(
                 fontSize: 13.5,
                 color: AppColors.textSecondary,
@@ -284,7 +278,10 @@ class _ClinicalVoiceIntakeSheetState extends ConsumerState<ClinicalVoiceIntakeSh
             // Live Spoken Words / Symptoms Input Box
             TextFormField(
               controller: _symptomsController,
-              onChanged: (val) => notifier.setSpokenWords(val),
+              onChanged: (val) {
+                notifier.setSpokenWords(val);
+                setState(() {});
+              },
               maxLines: 2,
               decoration: InputDecoration(
                 hintText: status.isRecording
@@ -396,7 +393,20 @@ class _ClinicalVoiceIntakeSheetState extends ConsumerState<ClinicalVoiceIntakeSh
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: intakeState.isUploading ? null : () => notifier.togglePlayback(),
+                    onPressed: intakeState.isUploading
+                        ? null
+                        : () {
+                            if (kIsWeb) {
+                              try {
+                                if (status.isPlaying) {
+                                  _pauseRecordedAudio();
+                                } else {
+                                  _playRecordedAudio();
+                                }
+                              } catch (_) {}
+                            }
+                            notifier.togglePlayback();
+                          },
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.medicalBlue,
                       side: const BorderSide(color: AppColors.borderSubtle),
@@ -425,7 +435,7 @@ class _ClinicalVoiceIntakeSheetState extends ConsumerState<ClinicalVoiceIntakeSh
 
               // Submit CTA Button
               PrimaryButton(
-                text: intakeState.isUploading ? 'Uploading Voice Intake...' : 'Generate Doctor-Ready Report',
+                text: intakeState.isUploading ? 'Uploading Voice Intake...' : l10n.generateReport,
                 isLoading: intakeState.isUploading,
                 icon: Icons.auto_awesome_rounded,
                 onPressed: intakeState.isUploading ? null : () => _handleSubmitIntake(context),
@@ -440,6 +450,7 @@ class _ClinicalVoiceIntakeSheetState extends ConsumerState<ClinicalVoiceIntakeSh
                     String? captured;
                     if (kIsWeb) {
                       try {
+                        _stopAudioCapture();
                         captured = _stopWebSpeech()?.toDart;
                       } catch (_) {}
                     }
@@ -451,7 +462,15 @@ class _ClinicalVoiceIntakeSheetState extends ConsumerState<ClinicalVoiceIntakeSh
                   } else {
                     if (kIsWeb) {
                       try {
+                        final voicePref = ref.read(profileProvider).languagePreferences.voiceIntakeLanguage;
+                        final langCode = voicePref.contains('Pure Hindi')
+                            ? 'hi-IN'
+                            : voicePref.contains('Pure English')
+                                ? 'en-US'
+                                : 'en-IN';
+                        _setWebSpeechLang(langCode.toJS);
                         _startWebSpeech();
+                        _startAudioCapture();
                       } catch (_) {}
                     }
                     notifier.startRecording();
@@ -472,6 +491,14 @@ class _ClinicalVoiceIntakeSheetState extends ConsumerState<ClinicalVoiceIntakeSh
                   }
                 },
               ),
+              if (!status.isRecording && _symptomsController.text.trim().isNotEmpty) ...[
+                const SizedBox(height: 16),
+                PrimaryButton(
+                  text: l10n.generateReport,
+                  icon: Icons.auto_awesome_rounded,
+                  onPressed: () => _handleSubmitIntake(context),
+                ),
+              ],
             ],
             const SizedBox(height: 12),
           ],

@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_styles.dart';
 
 class HeroIntakeCard extends StatelessWidget {
   final VoidCallback onStartIntake;
+  final AppLocalizations? l10n;
 
   const HeroIntakeCard({
     super.key,
     required this.onStartIntake,
+    this.l10n,
   });
 
   @override
@@ -111,7 +114,7 @@ class HeroIntakeCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            AppStrings.talkToArogyavani,
+                            l10n?.talkToMediAssist ?? AppStrings.talkToArogyavani,
                             style: AppStyles.heading2.copyWith(
                               color: Colors.white,
                               fontSize: 22,
@@ -121,7 +124,7 @@ class HeroIntakeCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            AppStrings.intakeHeroDesc,
+                            l10n?.intakeHeroDesc ?? AppStrings.intakeHeroDesc,
                             style: AppStyles.bodySmall.copyWith(
                               color: const Color(0xFFE2E8F0),
                               fontSize: 13,
@@ -182,7 +185,7 @@ class HeroIntakeCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         Flexible(
                           child: Text(
-                            AppStrings.startClinicalIntake,
+                            l10n?.startClinicalIntake ?? AppStrings.startClinicalIntake,
                             style: AppStyles.buttonText.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
@@ -206,7 +209,7 @@ class HeroIntakeCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              AppStrings.languageSupport,
+                              l10n?.languageSupport ?? AppStrings.languageSupport,
                               style: AppStyles.bodySmall.copyWith(
                                 color: const Color(0xFFCFFAFE),
                                 fontSize: 11.5,
@@ -226,7 +229,7 @@ class HeroIntakeCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              AppStrings.summaryGrade,
+                              l10n?.summaryGrade ?? AppStrings.summaryGrade,
                               style: AppStyles.bodySmall.copyWith(
                                 color: const Color(0xFFDCFCE7),
                                 fontSize: 11.5,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/models/auth_state.dart';
+import '../../features/auth/models/user_role.dart';
 import '../../features/auth/providers/auth_provider.dart';
 import '../../features/splash/views/splash_screen.dart';
 import '../../features/auth/views/role_selection_screen.dart';
@@ -110,7 +111,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isAuth = authState.isAuthenticated;
       final location = state.matchedLocation;
 
-      // Protected patient routes
+      // Protected patient routes (clinicalReport is also viewable by authenticated doctors)
       final isProtectedPatient = location == AppRoutes.patientDashboard ||
           location == AppRoutes.aiScribe ||
           location == AppRoutes.clinicalReport ||
@@ -127,7 +128,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       if (isAuth && isAuthRoute) {
-        return AppRoutes.patientDashboard;
+        return authState.role == UserRole.doctor
+            ? AppRoutes.doctorDashboard
+            : AppRoutes.patientDashboard;
       }
 
       return null;

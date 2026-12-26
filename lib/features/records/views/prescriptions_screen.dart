@@ -37,7 +37,17 @@ class PrescriptionsScreen extends ConsumerWidget {
         ),
       ),
       body: SafeArea(
-        child: ListView.separated(
+        child: prescriptions.isEmpty
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    'No prescriptions added yet.',
+                    style: AppStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                  ),
+                ),
+              )
+            : ListView.separated(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           itemCount: prescriptions.length,
           separatorBuilder: (_, _) => const SizedBox(height: 14),
@@ -47,9 +57,13 @@ class PrescriptionsScreen extends ConsumerWidget {
               prescription: p,
               onViewDetails: () => _showRxDetails(context, p),
               onSetReminder: () {
+                final med = p.medications.first;
+                final label = '${med.name} · ${med.frequency} (${p.doctorName})';
+                ref.read(medicalRecordsProvider.notifier).addReminder(label);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Daily medicine reminders scheduled for "${p.medications.first.name}"'),
+                    content: Text('Daily medicine reminder saved for "${med.name}"'),
+                    backgroundColor: AppColors.primaryTeal,
                     duration: const Duration(seconds: 2),
                   ),
                 );

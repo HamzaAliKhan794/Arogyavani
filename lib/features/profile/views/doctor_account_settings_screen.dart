@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
+import '../../../core/router/app_router.dart';
 import '../providers/profile_provider.dart';
 
 class DoctorAccountSettingsScreen extends ConsumerWidget {
@@ -17,7 +18,13 @@ class DoctorAccountSettingsScreen extends ConsumerWidget {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.doctorDashboard);
+            }
+          },
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,9 +71,16 @@ class DoctorAccountSettingsScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(d.registrationNumber, style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                            Text(d.registrationNumber.isNotEmpty ? d.registrationNumber : 'License not set', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('National Medical Commission (NMC) Verified', style: TextStyle(fontSize: 11.5, color: AppColors.emeraldSuccess, fontWeight: FontWeight.w600)),
+                            Text(
+                              d.registrationNumber.isNotEmpty ? 'Registration Saved (Local Mode)' : 'Enter license ID in Doctor Portal',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: d.registrationNumber.isNotEmpty ? AppColors.emeraldSuccess : AppColors.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ],
                         ),
                       ),

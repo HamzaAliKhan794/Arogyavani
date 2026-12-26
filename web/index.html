@@ -187,7 +187,10 @@
       } catch (_) {}
     };
 
-    // Real Browser File Picker for Medical Document Upload
+    // Real Browser File Picker for Medical Document Upload (also stores base64 for Gemini OCR)
+    window.mediAssistLastFileBase64 = "";
+    window.mediAssistLastFileMime = "";
+    window.mediAssistLastFileName = "";
     window.pickMedicalFile = function(accept) {
       return new Promise(function(resolve) {
         var input = document.createElement('input');
@@ -208,13 +211,31 @@
             ? (file.size / 1048576).toFixed(1) + ' MB'
             : Math.max(1, Math.round(file.size / 1024)) + ' KB';
           var ext = (file.name.split('.').pop() || 'PDF').toUpperCase();
-          done(JSON.stringify({
+          window.mediAssistLastFileName = file.name;
+          window.mediAssistLastFileMime = file.type || (ext === 'PDF' ? 'application/pdf' : 'image/jpeg');
+          window.mediAssistLastFileBase64 = "";
+
+          var payload = {
             name: file.name,
             type: ext,
             sizeLabel: sizeLabel,
             sizeBytes: file.size,
-            mimeType: file.type || 'application/octet-stream'
-          }));
+            mimeType: window.mediAssistLastFileMime
+          };
+
+          if (file.size <= 6 * 1024 * 1024) {
+            var reader = new FileReader();
+            reader.onloadend = function() {
+              var res = reader.result || "";
+              var idx = res.indexOf(',');
+              window.mediAssistLastFileBase64 = idx >= 0 ? res.slice(idx + 1) : res;
+              done(JSON.stringify(payload));
+            };
+            reader.onerror = function() { done(JSON.stringify(payload)); };
+            reader.readAsDataURL(file);
+          } else {
+            done(JSON.stringify(payload));
+          }
         };
         input.oncancel = function() { done(""); };
         document.body.appendChild(input);

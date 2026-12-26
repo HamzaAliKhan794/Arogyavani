@@ -10,6 +10,8 @@ import '../../../core/widgets/arogyavani_card.dart';
 import '../../../core/widgets/dev_mode_banner.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/security_lock_footer.dart';
+import '../../doctor/models/doctor_models.dart';
+import '../../doctor/providers/doctor_provider.dart';
 import '../models/user_role.dart';
 import '../providers/auth_provider.dart';
 
@@ -27,7 +29,7 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
   @override
   void initState() {
     super.initState();
-    _licenseController = TextEditingController(text: 'MCI-88421-DEL');
+    _licenseController = TextEditingController();
   }
 
   @override
@@ -42,7 +44,7 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
     if (!isValidFormat) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please enter a valid Medical Registration / License ID (min 5 characters, e.g. MCI-88421-DEL).'),
+          content: Text('Please enter a valid Medical Registration / License ID (min 5 characters, e.g. MCI-12345-DEL).'),
           backgroundColor: AppColors.coralError,
         ),
       );
@@ -52,14 +54,17 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
     final success = await ref.read(authProvider.notifier).enterDeveloperModeShowcase(
           role: UserRole.doctor,
         );
+    try {
+      await ref.read(doctorProvider.notifier).updateProfile(
+            DoctorProfileUpdate(fullName: 'Doctor ($license)'),
+          );
+    } catch (_) {}
     if (mounted) {
       setState(() => _isLoading = false);
-      if (success) {
-        context.go(AppRoutes.doctorDashboard);
-      } else {
+      if (!success) {
         ref.read(authProvider.notifier).selectRole(UserRole.doctor);
-        context.go(AppRoutes.doctorDashboard);
       }
+      context.go(AppRoutes.doctorDashboard);
     }
   }
 
@@ -117,7 +122,7 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const DevModeBanner(
-                      message: 'Pre-configured Clinician profile (Dr. R. Sharma, MD) loaded for evaluation.',
+                      message: 'Enter your Medical License / Registration ID to open the Doctor Consultation Hub.',
                     ),
                     const SizedBox(height: 20),
                     Text(
@@ -145,6 +150,7 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           contentPadding: EdgeInsets.zero,
+                          hintText: 'e.g. MCI-12345-DEL',
                           prefixIcon: Icon(Icons.verified_user_outlined, size: 20, color: AppColors.primaryTeal),
                         ),
                       ),

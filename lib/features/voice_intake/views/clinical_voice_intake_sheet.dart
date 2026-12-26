@@ -26,7 +26,7 @@ external void _startWebSpeech();
 external JSString? _stopWebSpeech();
 
 @JS('mediAssistLiveTranscript')
-external JSString? _getLiveWebTranscript();
+external JSString? get _getLiveWebTranscript;
 
 @JS('startAudioCapture')
 external void _startAudioCapture();
@@ -463,11 +463,7 @@ class _ClinicalVoiceIntakeSheetState extends ConsumerState<ClinicalVoiceIntakeSh
                     if (kIsWeb) {
                       try {
                         final voicePref = ref.read(profileProvider).languagePreferences.voiceIntakeLanguage;
-                        final langCode = voicePref.contains('Pure Hindi')
-                            ? 'hi-IN'
-                            : voicePref.contains('Pure English')
-                                ? 'en-US'
-                                : 'en-IN';
+                        final langCode = AppLocalizations.speechCodeFor(voicePref);
                         _setWebSpeechLang(langCode.toJS);
                         _startWebSpeech();
                         _startAudioCapture();
@@ -480,7 +476,7 @@ class _ClinicalVoiceIntakeSheetState extends ConsumerState<ClinicalVoiceIntakeSh
                       if (!mounted) return;
                       if (kIsWeb) {
                         try {
-                          final liveText = _getLiveWebTranscript()?.toDart;
+                          final liveText = _getLiveWebTranscript?.toDart;
                           if (liveText != null && liveText.trim().isNotEmpty && liveText.trim() != _symptomsController.text.trim()) {
                             _symptomsController.text = liveText.trim();
                             notifier.setSpokenWords(liveText.trim());

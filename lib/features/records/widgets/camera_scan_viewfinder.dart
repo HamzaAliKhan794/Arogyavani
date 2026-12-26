@@ -223,7 +223,7 @@ class _CameraScanViewfinderState extends State<CameraScanViewfinder> with Single
                 child: OutlinedButton.icon(
                   onPressed: () => widget.onCodeScanned('mediassist://session/SES-9955-4892?pin=AV-4892&token=Token%20%2312'),
                   icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-                  label: const Text('Simulate Scan: HAMZALI KHAN (Token #12)'),
+                  label: const Text('Simulate Scan (Current Patient Pass)'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.medicalBlue,
                     side: const BorderSide(color: AppColors.medicalBlue),

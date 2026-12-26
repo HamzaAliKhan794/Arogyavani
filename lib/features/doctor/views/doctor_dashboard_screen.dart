@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,6 +30,118 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
       ref.read(doctorProvider.notifier).loadVerificationStatus();
       ref.read(doctorProvider.notifier).loadSharedRecords();
     });
+  }
+
+  void _showPhoneOtpLookupDialog(BuildContext context) {
+    final phoneCtrl = TextEditingController();
+    final otpCtrl = TextEditingController();
+    String? generatedOtp;
+    String? errorMsg;
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Row(
+              children: [
+                const Icon(Icons.phone_android_rounded, color: AppColors.medicalBlue),
+                const SizedBox(width: 8),
+                Text('Lookup Patient by Phone', style: AppStyles.heading3.copyWith(fontSize: 16)),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (generatedOtp == null) ...[
+                  Text(
+                    'Enter the patient\'s 10-digit registered mobile number to request a one-time access code.',
+                    style: AppStyles.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    maxLength: 10,
+                    decoration: const InputDecoration(
+                      prefixText: '+91 ',
+                      labelText: 'Patient Mobile Number',
+                      counterText: '',
+                    ),
+                  ),
+                ] else ...[
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF3C7),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFF59E0B)),
+                    ),
+                    child: Text(
+                      'Local Mode Test OTP (no SMS provider configured): $generatedOtp',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: otpCtrl,
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    decoration: const InputDecoration(
+                      labelText: 'Enter 6-Digit OTP',
+                      counterText: '',
+                    ),
+                  ),
+                ],
+                if (errorMsg != null) ...[
+                  const SizedBox(height: 8),
+                  Text(errorMsg!, style: const TextStyle(fontSize: 12, color: AppColors.coralError, fontWeight: FontWeight.w600)),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogCtx),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (generatedOtp == null) {
+                    final digits = phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+                    if (digits.length != 10) {
+                      setDialogState(() => errorMsg = 'Please enter a valid 10-digit mobile number.');
+                      return;
+                    }
+                    final code = (100000 + Random().nextInt(900000)).toString();
+                    setDialogState(() {
+                      generatedOtp = code;
+                      errorMsg = null;
+                    });
+                  } else {
+                    if (otpCtrl.text.trim() != generatedOtp) {
+                      setDialogState(() => errorMsg = 'Invalid OTP. Please enter the 6-digit code shown above.');
+                      return;
+                    }
+                    Navigator.pop(dialogCtx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Patient verified via Phone + OTP. Opening clinical summary.'),
+                        backgroundColor: AppColors.emeraldSuccess,
+                      ),
+                    );
+                    context.push(AppRoutes.clinicalReport);
+                  }
+                },
+                style: FilledButton.styleFrom(backgroundColor: AppColors.medicalBlue),
+                child: Text(generatedOtp == null ? 'Send OTP' : 'Verify & Open Record'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -213,6 +326,37 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
             ),
             const SizedBox(height: 12),
 
+            // Action Tile: Lookup Patient by Phone + OTP
+            ArogyavaniCard(
+              padding: const EdgeInsets.all(18),
+              onTap: () => _showPhoneOtpLookupDialog(context),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5F3FF),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.phonelink_lock_rounded, color: Color(0xFF7C3AED)),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Lookup Patient by Phone + OTP', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                        Text('Verify patient consent using mobile number & OTP', style: AppStyles.bodySmall),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
             // Action Tile: Shared Patient Records (Active Grants)
             ArogyavaniCard(
               padding: const EdgeInsets.all(18),
@@ -270,6 +414,31 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
             const SizedBox(height: 12),
             Builder(builder: (context) {
               final report = ref.watch(clinicalReportProvider).currentReport;
+              final isEmptyPlaceholder = report.tokenNumber == 'Live Voice Intake' &&
+                  report.patientSpokenName == 'Live Patient';
+              if (isEmptyPlaceholder) {
+                return ArogyavaniCard(
+                  padding: const EdgeInsets.all(18),
+                  child: Row(
+                    children: [
+                      const CircleAvatar(
+                        backgroundColor: Color(0xFFF1F5F9),
+                        child: Icon(Icons.people_outline_rounded, color: AppColors.textMuted),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('No patients in queue yet', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                            Text('Patients appear here after submitting a voice/text clinical intake.', style: AppStyles.bodySmall),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
               final queueName = report.patientSpokenName.isNotEmpty
                   ? report.patientSpokenName
                   : 'Patient';

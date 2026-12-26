@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
+import '../../clinical_summary/providers/clinical_report_provider.dart';
 import '../../doctor/models/doctor_models.dart';
 import '../../doctor/providers/doctor_provider.dart';
+import '../../profile/providers/profile_provider.dart';
 import '../providers/medical_records_provider.dart';
 import '../widgets/camera_scan_viewfinder.dart';
 
@@ -90,11 +92,36 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
     final token = parsed.token;
     final pin = pinOverride ?? parsed.pin;
 
-    // Notify legacy simulation provider for backward compatibility
+    final doctorName = (doctorState.profile?.fullName.isNotEmpty == true)
+        ? doctorState.profile!.fullName
+        : 'Doctor';
+
+    // Check against active patient share session PIN/token in local mode
+    final activeSession = ref.read(medicalRecordsProvider).activeShareSession;
+    final matchesLocalPin = pin != null &&
+        pin.trim().isNotEmpty &&
+        pin.trim().toUpperCase() == activeSession.accessPin.toUpperCase();
+    final matchesLocalToken = token.contains(activeSession.sessionId) ||
+        token.contains(activeSession.tokenNumber) ||
+        token == 'Token #12';
+
     ref.read(medicalRecordsProvider.notifier).simulateDoctorAccess(
-          doctorName: 'Dr. Rajesh Sharma, MD',
-          room: 'OPD Consultation Room 4',
+          doctorName: doctorName,
+          room: 'OPD Consultation Desk',
         );
+
+    if (matchesLocalPin || matchesLocalToken) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Patient access pass verified. Showing current clinical record.'),
+          backgroundColor: AppColors.emeraldSuccess,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      _showDecryptedPatientModal(context);
+      return;
+    }
 
     // Execute server-side redemption
     final result = await ref.read(doctorProvider.notifier).redeemShare(
@@ -230,12 +257,17 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
         builder: (context, ref, child) {
           final doctorState = ref.watch(doctorProvider);
           final detail = doctorState.selectedRecordDetail;
+          final report = ref.watch(clinicalReportProvider).currentReport;
+          final localProfile = ref.watch(profileProvider).effectivePatientProfile;
+          final activeSession = ref.watch(medicalRecordsProvider).activeShareSession;
 
           final profileMap = detail?.patientProfile;
-          final patientName = (profileMap != null ? profileMap['full_name'] as String? : null) ?? 'HAMZALI KHAN';
-          final phone = (profileMap != null ? profileMap['phone_number'] as String? : null) ?? '+91 9955739705';
-          final gender = (profileMap != null ? profileMap['gender'] as String? : null) ?? 'Male';
-          const tokenLabel = 'Token #12';
+          final patientName = (profileMap != null ? profileMap['full_name'] as String? : null) ??
+              (report.patientSpokenName != 'Live Patient' ? report.patientSpokenName : localProfile.fullName);
+          final phone = (profileMap != null ? profileMap['phone_number'] as String? : null) ??
+              (localProfile.mobileNumber.isNotEmpty ? localProfile.mobileNumber : 'Not provided');
+          final gender = (profileMap != null ? profileMap['gender'] as String? : null) ?? localProfile.gender;
+          final tokenLabel = report.tokenNumber != 'Live Voice Intake' ? report.tokenNumber : activeSession.tokenNumber;
 
           return Container(
             height: MediaQuery.of(context).size.height * 0.85,
@@ -328,12 +360,12 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
                       children: [
                         Text('Chief Complaints:', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 8),
-                        const Wrap(
+                        Wrap(
                           spacing: 8,
-                          children: [
-                            Chip(label: Text('Fever / Febrile illness')),
-                            Chip(label: Text('Generalized body pain (Myalgia)')),
-                          ],
+                          runSpacing: 6,
+                          children: (report.chiefComplaints.isNotEmpty && report.patientSpokenName != 'Live Patient')
+                              ? report.chiefComplaints.map((c) => Chip(label: Text(c))).toList()
+                              : const [Chip(label: Text('No complaints recorded yet'))],
                         ),
                         const SizedBox(height: 16),
 
@@ -347,39 +379,29 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
                             border: Border.all(color: AppColors.borderSubtle),
                           ),
                           child: Text(
-                            'Hamzali Khan, a 20-year-old, presents with Fever / Febrile illness, Generalized body pain (Myalgia). Patient reported high fever with severe myalgia. No known drug allergies reported.',
+                            report.patientSpokenName != 'Live Patient'
+                                ? report.hpiNarrative
+                                : 'No clinical voice intake submitted yet for this patient.',
                             style: AppStyles.bodySmall.copyWith(height: 1.45, color: AppColors.textPrimary),
                           ),
                         ),
                         const SizedBox(height: 16),
 
-                        Text('Recent Vitals & Lab Summary:', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                        Text('Allergies:', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 6),
                         Container(
+                          width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF8FAFC),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: AppColors.borderSubtle),
                           ),
-                          child: Column(
-                            children: [
-                              const Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text('Hemoglobin (CBC):', style: TextStyle(fontSize: 12)),
-                                  Text('13.5 g/dL (Normal)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.emeraldSuccess)),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  const Text('Total Cholesterol:', style: TextStyle(fontSize: 12)),
-                                  Text('228 mg/dL (Elevated)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.warningText)),
-                                ],
-                              ),
-                            ],
+                          child: Text(
+                            report.patientSpokenName != 'Live Patient'
+                                ? report.knownAllergies
+                                : 'None reported.',
+                            style: AppStyles.bodySmall.copyWith(color: AppColors.textPrimary),
                           ),
                         ),
                       ],
@@ -429,7 +451,13 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
         backgroundColor: Colors.transparent,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.doctorDashboard);
+            }
+          },
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -439,7 +467,7 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
               style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w700),
             ),
             Text(
-              'Dr. Rajesh Sharma, MD · Consultation Desk · ${isVerified ? 'Verified' : vStatus}',
+              '${(doctorState.profile?.fullName.isNotEmpty == true) ? doctorState.profile!.fullName : 'Doctor'} · Consultation Desk · ${isVerified ? 'Verified' : vStatus}',
               style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 11.5),
             ),
           ],

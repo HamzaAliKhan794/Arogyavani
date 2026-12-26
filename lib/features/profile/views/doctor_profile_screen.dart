@@ -31,12 +31,16 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
   void _showEditProfileDialog(BuildContext context, DoctorProfileResponse? profile, String fallbackName) {
     final nameCtrl = TextEditingController(text: profile?.fullName ?? fallbackName);
     final specCtrl = TextEditingController(text: profile?.specialization ?? 'General Medicine');
-    final qualCtrl = TextEditingController(text: profile?.qualificationDegrees ?? 'MBBS, MD (Medicine)');
-    final expCtrl = TextEditingController(text: (profile?.yearsOfExperience ?? 14).toString());
-    final affilCtrl = TextEditingController(text: profile?.clinicHospitalAffiliation ?? 'AIIMS New Delhi / Max Super Speciality');
+    final qualCtrl = TextEditingController(text: profile?.qualificationDegrees ?? '');
+    final expCtrl = TextEditingController(text: (profile?.yearsOfExperience ?? 0).toString());
+    final affilCtrl = TextEditingController(text: profile?.clinicHospitalAffiliation ?? '');
 
-    final regNumber = profile?.medicalRegistrationNumber ?? 'MCI-88421-DEL';
-    final council = profile?.medicalCouncilName ?? 'Delhi Medical Council';
+    final regNumber = (profile?.medicalRegistrationNumber.isNotEmpty == true)
+        ? profile!.medicalRegistrationNumber
+        : 'Not provided';
+    final council = (profile?.medicalCouncilName.isNotEmpty == true)
+        ? profile!.medicalCouncilName
+        : 'Not provided';
     final isSuspended = profile?.isSuspended ?? false;
     final isInactive = !(profile?.isActive ?? true);
 

@@ -25,13 +25,23 @@ class _LanguagePreferencesScreenState extends ConsumerState<LanguagePreferencesS
     {'name': 'Tamil', 'native': 'தமிழ்', 'code': 'ta'},
     {'name': 'Marathi', 'native': 'मराठी', 'code': 'mr'},
     {'name': 'Bengali', 'native': 'বাংলা', 'code': 'bn'},
+    {'name': 'Gujarati', 'native': 'ગુજરાતી', 'code': 'gu'},
+    {'name': 'Malayalam', 'native': 'മലയാളം', 'code': 'ml'},
+    {'name': 'Punjabi', 'native': 'ਪੰਜਾਬੀ', 'code': 'pa'},
   ];
 
   static const List<String> voiceLanguages = [
     'Hindi & English (Bilingual)',
     'Pure Hindi (हिन्दी)',
     'Pure English',
-    'Regional (Kannada, Telugu, Tamil, Marathi)',
+    'Kannada (ಕನ್ನಡ)',
+    'Telugu (తెలుగు)',
+    'Tamil (தமிழ்)',
+    'Marathi (मराठी)',
+    'Bengali (বাংলা)',
+    'Gujarati (ગુજરાતી)',
+    'Malayalam (മലയാളം)',
+    'Punjabi (ਪੰਜਾਬੀ)',
   ];
 
   @override

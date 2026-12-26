@@ -268,14 +268,132 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
 
     return MedicalRecordsState(
       opdVisits: restoredVisits,
-      labReports: const [],
-      prescriptions: const [],
+      labReports: _restoreLabReports(),
+      prescriptions: _restorePrescriptions(),
       uploadedDocuments: const [],
       activeShareSession: _createDefaultShareSession(),
       uploadDraft: UploadDraft(documentDate: DateTime.now()),
       isMock: isMock,
       reminders: restoredReminders,
     );
+  }
+
+  static List<LabReport> _restoreLabReports() {
+    final raw = LocalStorageBridge.load('lab_reports');
+    if (raw == null) return const [];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded.map((e) {
+        final m = e as Map<String, dynamic>;
+        final params = (m['parameters'] as List<dynamic>? ?? []).map((p) {
+          final pm = p as Map<String, dynamic>;
+          return LabParameter(
+            name: pm['name']?.toString() ?? '',
+            value: pm['value']?.toString() ?? '',
+            unit: pm['unit']?.toString() ?? '',
+            referenceRange: pm['referenceRange']?.toString() ?? '',
+            isAbnormal: pm['isAbnormal'] == true,
+          );
+        }).toList();
+        return LabReport(
+          id: m['id']?.toString() ?? '',
+          testName: m['testName']?.toString() ?? 'Lab Report',
+          testCategory: m['testCategory']?.toString() ?? 'Biochemistry',
+          labName: m['labName']?.toString() ?? 'Uploaded Report',
+          testDate: DateTime.tryParse(m['testDate']?.toString() ?? '') ?? DateTime.now(),
+          status: params.any((p) => p.isAbnormal) ? LabReportStatus.attentionNeeded : LabReportStatus.normal,
+          resultSummary: m['resultSummary']?.toString() ?? '',
+          parameters: params,
+        );
+      }).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static List<PrescriptionRecord> _restorePrescriptions() {
+    final raw = LocalStorageBridge.load('prescriptions');
+    if (raw == null) return const [];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded.map((e) {
+        final m = e as Map<String, dynamic>;
+        final meds = (m['medications'] as List<dynamic>? ?? []).map((med) {
+          final mm = med as Map<String, dynamic>;
+          return MedicationItem(
+            name: mm['name']?.toString() ?? '',
+            dosage: mm['dosage']?.toString() ?? '',
+            frequency: mm['frequency']?.toString() ?? '',
+            duration: mm['duration']?.toString() ?? '',
+            instructions: mm['instructions']?.toString() ?? '',
+          );
+        }).toList();
+        final dt = DateTime.tryParse(m['prescribedDate']?.toString() ?? '') ?? DateTime.now();
+        return PrescriptionRecord(
+          id: m['id']?.toString() ?? '',
+          doctorName: m['doctorName']?.toString() ?? 'Doctor',
+          specialty: m['specialty']?.toString() ?? 'OCR Extracted',
+          clinicName: m['clinicName']?.toString() ?? 'Uploaded Rx',
+          prescribedDate: dt,
+          validUntil: dt.add(const Duration(days: 30)),
+          diagnosis: m['diagnosis']?.toString() ?? 'Prescription extracted via Gemini OCR',
+          medications: meds,
+          doctorRegistrationNo: m['doctorRegistrationNo']?.toString() ?? 'Uploaded',
+          isDigitallySigned: false,
+        );
+      }).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Adds an OCR-parsed Lab Report and persists it in localStorage.
+  void addLabReport(LabReport report) {
+    final updated = [report, ...state.labReports];
+    state = state.copyWith(labReports: updated);
+    try {
+      final encoded = updated.map((l) => {
+            'id': l.id,
+            'testName': l.testName,
+            'testCategory': l.testCategory,
+            'labName': l.labName,
+            'testDate': l.testDate.toIso8601String(),
+            'resultSummary': l.resultSummary,
+            'parameters': l.parameters.map((p) => {
+                  'name': p.name,
+                  'value': p.value,
+                  'unit': p.unit,
+                  'referenceRange': p.referenceRange,
+                  'isAbnormal': p.isAbnormal,
+                }).toList(),
+          }).toList();
+      LocalStorageBridge.save('lab_reports', jsonEncode(encoded));
+    } catch (_) {}
+  }
+
+  /// Adds an OCR-parsed Prescription and persists it in localStorage.
+  void addPrescription(PrescriptionRecord rx) {
+    final updated = [rx, ...state.prescriptions];
+    state = state.copyWith(prescriptions: updated);
+    try {
+      final encoded = updated.map((r) => {
+            'id': r.id,
+            'doctorName': r.doctorName,
+            'specialty': r.specialty,
+            'clinicName': r.clinicName,
+            'prescribedDate': r.prescribedDate.toIso8601String(),
+            'diagnosis': r.diagnosis,
+            'doctorRegistrationNo': r.doctorRegistrationNo,
+            'medications': r.medications.map((m) => {
+                  'name': m.name,
+                  'dosage': m.dosage,
+                  'frequency': m.frequency,
+                  'duration': m.duration,
+                  'instructions': m.instructions,
+                }).toList(),
+          }).toList();
+      LocalStorageBridge.save('prescriptions', jsonEncode(encoded));
+    } catch (_) {}
   }
 
   /// Adds a real AI Scribe intake to OPD Visits and persists it in localStorage.

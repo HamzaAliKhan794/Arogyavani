@@ -29,141 +29,29 @@ class FakeDoctorRemoteDataSource implements DoctorRemoteDataSource {
     return DoctorProfileResponse(
       id: '00000000-0000-0000-0000-000000000001',
       userId: 'doc-user-1',
-      phoneNumber: '+919123456789',
+      phoneNumber: '',
       role: 'doctor',
       isActive: true,
-      fullName: 'Dr. Rajesh Sharma, MD',
+      fullName: 'Doctor',
       specialization: 'General Medicine',
-      medicalRegistrationNumber: 'MCI-88421-DEL',
-      medicalCouncilName: 'Delhi Medical Council',
-      qualificationDegrees: 'MBBS, MD (Medicine)',
-      yearsOfExperience: 14,
-      clinicHospitalAffiliation: 'Apollo Clinic, Bengaluru',
+      medicalRegistrationNumber: '',
+      medicalCouncilName: '',
+      qualificationDegrees: '',
+      yearsOfExperience: 0,
+      clinicHospitalAffiliation: '',
       verificationStatus: DoctorVerificationStatuses.verified,
       isVerified: true,
-      verifiedAt: now.subtract(const Duration(days: 90)),
-      verificationNotes: 'Verified via National Medical Council Portal registry.',
-      verificationProvider: 'nmcn_national_registry',
-      createdAt: now.subtract(const Duration(days: 120)),
-      updatedAt: now.subtract(const Duration(days: 10)),
+      verifiedAt: now,
+      verificationNotes: 'Local session profile.',
+      verificationProvider: 'local_session',
+      createdAt: now,
+      updatedAt: now,
     );
   }
 
   void _seedDefaultData() {
-    final now = DateTime.now().toUtc();
-    final defaultShareId = 'share-default-001';
-    final patientId = 'patient-hamzali-001';
-
-    // Seed a valid token for testing
-    _tokens['valid_qr_token_test_123'] = {
-      'share_id': defaultShareId,
-      'patient_id': patientId,
-      'doctor_id': profile.id,
-      'share_scope': 'full_summary',
-      'pin': '1234',
-      'status': 'active',
-      'is_expired': false,
-      'is_revoked': false,
-      'is_redeemed': false,
-    };
-
-    // Seed simulated scan token for phase6 / integration tests
-    _tokens['Token #12'] = {
-      'share_id': defaultShareId,
-      'patient_id': patientId,
-      'doctor_id': profile.id,
-      'share_scope': 'full_summary',
-      'pin': 'AV-4892',
-      'status': 'active',
-      'is_expired': false,
-      'is_revoked': false,
-      'is_redeemed': false,
-    };
-    _tokens['SES-9955-4892'] = {
-      'share_id': defaultShareId,
-      'patient_id': patientId,
-      'doctor_id': profile.id,
-      'share_scope': 'full_summary',
-      'pin': 'AV-4892',
-      'status': 'active',
-      'is_expired': false,
-      'is_revoked': false,
-      'is_redeemed': false,
-    };
-
-    // Seed expired token
-    _tokens['expired_qr_token_test_456'] = {
-      'share_id': 'share-expired-002',
-      'patient_id': patientId,
-      'doctor_id': profile.id,
-      'share_scope': 'full_summary',
-      'status': 'expired',
-      'is_expired': true,
-      'is_revoked': false,
-      'is_redeemed': false,
-    };
-
-    // Seed revoked token
-    _tokens['revoked_qr_token_test_789'] = {
-      'share_id': 'share-revoked-003',
-      'patient_id': patientId,
-      'doctor_id': profile.id,
-      'share_scope': 'full_summary',
-      'status': 'revoked',
-      'is_expired': false,
-      'is_revoked': true,
-      'is_redeemed': false,
-    };
-
-    // Seed redeemed share
-    final summary = DoctorSharedRecordSummaryResponse(
-      shareId: defaultShareId,
-      patientId: patientId,
-      shareScope: 'full_summary',
-      status: 'redeemed',
-      sessionValidUntil: now.add(const Duration(hours: 23)),
-      redeemedAt: now.subtract(const Duration(hours: 1)),
-      createdAt: now.subtract(const Duration(hours: 1, minutes: 10)),
-    );
-    _sharedRecords.add(summary);
-
-    _clinicalRecords[defaultShareId] = DoctorSharedClinicalRecordsResponse(
-      shareId: defaultShareId,
-      patientId: patientId,
-      shareScope: 'full_summary',
-      sessionValidUntil: now.add(const Duration(hours: 23)),
-      patientProfile: {
-        'id': patientId,
-        'full_name': 'HAMZALI KHAN',
-        'gender': 'male',
-        'blood_group': 'B+',
-        'date_of_birth': '2004-05-15',
-        'phone_number': '+91 9955739705',
-      },
-      medicalHistory: [
-        {
-          'id': 'hist-1',
-          'category': 'chronic_condition',
-          'title': 'Mild Seasonal Asthma',
-          'is_active': true,
-        },
-      ],
-      prescriptions: [
-        {
-          'id': 'rx-1',
-          'doctor_name': 'Dr. Sharma',
-          'medication_name': 'Paracetamol 650mg',
-          'frequency': 'Twice Daily',
-        },
-      ],
-      clinicalSummaries: [
-        {
-          'id': 'sum-1',
-          'chief_complaint': 'Moderate fever and general body pain for 3 days',
-          'summary_state': 'finalized',
-        },
-      ],
-    );
+    // Keep Shared Patient Records empty by default (no fake HAMZALI KHAN / Asthma / Paracetamol rows).
+    // Tokens are registered only when a real patient share is created or redeemed.
   }
 
   void addToken({

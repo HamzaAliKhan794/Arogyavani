@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:js_interop';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +12,15 @@ import '../../../core/router/app_router.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../models/medical_record_model.dart';
 import '../providers/medical_records_provider.dart';
+
+@JS('mediAssistLastFileBase64')
+external JSString? get _lastFileBase64;
+
+@JS('mediAssistLastFileMime')
+external JSString? get _lastFileMime;
+
+@JS('mediAssistLastFileName')
+external JSString? get _lastFileName;
 
 class DocumentPreviewScreen extends ConsumerStatefulWidget {
   const DocumentPreviewScreen({super.key});
@@ -21,6 +34,11 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
   late TextEditingController _doctorController;
   late TextEditingController _hospitalController;
   final TextEditingController _customTagController = TextEditingController();
+  bool _isParsingOcr = false;
+  String? _ocrSummary;
+  List<Map<String, dynamic>> _parsedMeds = [];
+  List<Map<String, dynamic>> _parsedParams = [];
+  String _parsedDiagnosis = '';
 
   @override
   void initState() {
@@ -40,6 +58,99 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
     super.dispose();
   }
 
+  Future<void> _extractWithGeminiOcr() async {
+    if (!kIsWeb) return;
+    String b64 = '';
+    String mime = 'image/jpeg';
+    String fname = _titleController.text;
+    try {
+      b64 = _lastFileBase64?.toDart ?? '';
+      final m = _lastFileMime?.toDart ?? '';
+      if (m.isNotEmpty) mime = m;
+      final f = _lastFileName?.toDart ?? '';
+      if (f.isNotEmpty) fname = f;
+    } catch (_) {}
+    if (b64.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select an image or PDF (under 6 MB) to run AI OCR extraction.'),
+          backgroundColor: AppColors.coralError,
+        ),
+      );
+      return;
+    }
+    setState(() => _isParsingOcr = true);
+    try {
+      final url = Uri.base.resolve('/api/gemini-parse-document').toString();
+      final dio = Dio(BaseOptions(
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 30),
+      ));
+      final res = await dio.post(
+        url,
+        data: {'fileBase64': b64, 'mimeType': mime, 'fileName': fname},
+        options: Options(headers: {'Content-Type': 'application/json'}),
+      );
+      final rawStr = res.data?['result']?.toString() ?? '{}';
+      final clean = rawStr.replaceAll('```json', '').replaceAll('```', '').trim();
+      final parsed = jsonDecode(clean) as Map<String, dynamic>;
+      final notifier = ref.read(medicalRecordsProvider.notifier);
+
+      setState(() {
+        if ((parsed['title']?.toString() ?? '').isNotEmpty) {
+          _titleController.text = parsed['title'].toString();
+        }
+        if ((parsed['doctorOrLab']?.toString() ?? '').isNotEmpty) {
+          _doctorController.text = parsed['doctorOrLab'].toString();
+        }
+        if ((parsed['hospitalOrClinic']?.toString() ?? '').isNotEmpty) {
+          _hospitalController.text = parsed['hospitalOrClinic'].toString();
+        }
+        _ocrSummary = parsed['summary']?.toString();
+        _parsedDiagnosis = parsed['diagnosis']?.toString() ?? '';
+        _parsedMeds = (parsed['medications'] as List<dynamic>? ?? [])
+            .map((e) => e as Map<String, dynamic>)
+            .toList();
+        _parsedParams = (parsed['labParameters'] as List<dynamic>? ?? [])
+            .map((e) => e as Map<String, dynamic>)
+            .toList();
+      });
+
+      final docType = parsed['documentType']?.toString() ?? '';
+      if (docType == 'prescription') {
+        notifier.setDraftCategory(DocumentCategory.prescription);
+      } else if (docType == 'lab_report') {
+        notifier.setDraftCategory(DocumentCategory.labReport);
+      } else if (docType == 'discharge_summary') {
+        notifier.setDraftCategory(DocumentCategory.dischargeSummary);
+      } else if (docType == 'scan_or_xray') {
+        notifier.setDraftCategory(DocumentCategory.scanOrXray);
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'AI OCR extracted ${_parsedParams.length} lab values and ${_parsedMeds.length} medicines!',
+            ),
+            backgroundColor: AppColors.emeraldSuccess,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not parse this document with AI OCR. You can still edit & save manually.'),
+            backgroundColor: AppColors.coralError,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isParsingOcr = false);
+    }
+  }
+
   Future<void> _handleSave() async {
     final notifier = ref.read(medicalRecordsProvider.notifier);
     notifier.setDraftTitle(_titleController.text.trim());
@@ -47,6 +158,50 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
     notifier.setDraftHospital(_hospitalController.text.trim());
 
     final success = await notifier.uploadDraftDocument();
+
+    if (success) {
+      final now = DateTime.now();
+      if (_parsedParams.isNotEmpty) {
+        final params = _parsedParams.map((p) => LabParameter(
+              name: p['name']?.toString() ?? '',
+              value: p['value']?.toString() ?? '',
+              unit: p['unit']?.toString() ?? '',
+              referenceRange: p['referenceRange']?.toString() ?? '',
+              isAbnormal: p['isAbnormal'] == true,
+            )).toList();
+        notifier.addLabReport(LabReport(
+          id: 'lab-${now.millisecondsSinceEpoch}',
+          testName: _titleController.text.trim().isNotEmpty ? _titleController.text.trim() : 'Lab Report',
+          testCategory: 'Biochemistry',
+          labName: _doctorController.text.trim().isNotEmpty ? _doctorController.text.trim() : 'Uploaded Report',
+          testDate: now,
+          status: params.any((p) => p.isAbnormal) ? LabReportStatus.attentionNeeded : LabReportStatus.normal,
+          resultSummary: _ocrSummary ?? 'Extracted from uploaded report.',
+          parameters: params,
+        ));
+      }
+      if (_parsedMeds.isNotEmpty) {
+        final meds = _parsedMeds.map((m) => MedicationItem(
+              name: m['name']?.toString() ?? '',
+              dosage: m['dosage']?.toString() ?? '',
+              frequency: m['frequency']?.toString() ?? '',
+              duration: m['duration']?.toString() ?? '',
+              instructions: '',
+            )).toList();
+        notifier.addPrescription(PrescriptionRecord(
+          id: 'rx-${now.millisecondsSinceEpoch}',
+          doctorName: _doctorController.text.trim().isNotEmpty ? _doctorController.text.trim() : 'Doctor',
+          specialty: 'OCR Extracted',
+          clinicName: _hospitalController.text.trim().isNotEmpty ? _hospitalController.text.trim() : 'Uploaded Rx',
+          prescribedDate: now,
+          validUntil: now.add(const Duration(days: 30)),
+          diagnosis: _parsedDiagnosis.isNotEmpty ? _parsedDiagnosis : (_ocrSummary ?? 'Prescription extracted via Gemini OCR'),
+          medications: meds,
+          doctorRegistrationNo: 'Uploaded',
+          isDigitallySigned: false,
+        ));
+      }
+    }
 
     if (!mounted) return;
 
@@ -214,7 +369,53 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 14),
+                    // Gemini Vision OCR Extraction Button
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _isParsingOcr ? null : _extractWithGeminiOcr,
+                        icon: _isParsingOcr
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Icon(Icons.auto_awesome_rounded, size: 18),
+                        label: Text(
+                          _isParsingOcr ? 'Extracting with Gemini AI OCR...' : 'Extract with Gemini AI (OCR)',
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF7C3AED),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                    ),
+                    if (_ocrSummary != null && _ocrSummary!.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF5F3FF),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFDDD6FE)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'AI OCR Summary (${_parsedParams.length} lab values · ${_parsedMeds.length} medicines)',
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF5B21B6)),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(_ocrSummary!, style: AppStyles.bodySmall.copyWith(color: AppColors.textPrimary)),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 18),
 
                     // Categorisation Section
                     Text('Select Document Category:', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),

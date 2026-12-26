@@ -23,13 +23,13 @@ import '../providers/clinical_report_provider.dart';
 import '../providers/clinical_summary_provider.dart';
 
 @JS('mediAssistLiveTranscript')
-external JSString? _getLiveWebTranscript();
+external JSString? get _getLiveWebTranscript;
 
 @JS('mediAssistAudioBase64')
-external JSString? _getRecordedAudioBase64();
+external JSString? get _getRecordedAudioBase64;
 
 @JS('mediAssistAudioMime')
-external JSString? _getRecordedAudioMime();
+external JSString? get _getRecordedAudioMime;
 
 class AiScribeProcessingScreen extends ConsumerStatefulWidget {
   const AiScribeProcessingScreen({super.key});
@@ -86,7 +86,7 @@ class _AiScribeProcessingScreenState extends ConsumerState<AiScribeProcessingScr
     String? spokenText = ref.read(voiceIntakeProvider).spokenWords;
     if ((spokenText == null || spokenText.trim().isEmpty) && kIsWeb) {
       try {
-        final jsStr = _getLiveWebTranscript();
+        final jsStr = _getLiveWebTranscript;
         spokenText = jsStr?.toDart;
       } catch (_) {}
     }
@@ -99,8 +99,8 @@ class _AiScribeProcessingScreenState extends ConsumerState<AiScribeProcessingScr
     // Step 2: Speech-to-Text (Gemini Audio fallback if Web Speech was empty) / Gemini Scribe
     if ((spokenText == null || spokenText.trim().isEmpty) && kIsWeb) {
       try {
-        final audioB64 = _getRecordedAudioBase64()?.toDart;
-        final audioMime = _getRecordedAudioMime()?.toDart ?? 'audio/webm';
+        final audioB64 = _getRecordedAudioBase64?.toDart;
+        final audioMime = _getRecordedAudioMime?.toDart ?? 'audio/webm';
         if (audioB64 != null && audioB64.isNotEmpty) {
           final transcribeUrl = Uri.base.resolve('/api/gemini-transcribe').toString();
           final sttDio = Dio(BaseOptions(

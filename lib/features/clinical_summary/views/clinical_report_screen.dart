@@ -12,6 +12,8 @@ import '../../auth/data/fake_auth_remote_data_source.dart';
 import '../../auth/models/user_role.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
+import '../../records/models/medical_record_model.dart';
+import '../../records/providers/medical_records_provider.dart';
 import '../models/clinical_report_model.dart';
 import '../models/clinical_summary_model.dart';
 import '../providers/clinical_report_provider.dart';
@@ -981,6 +983,7 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
                       recommendedActions: report.recommendedActions,
                     ),
                     const SizedBox(height: 20),
+                    ..._buildUploadedOcrRecordsSection(),
                     ExpandableTranscriptCard(
                       transcript: report.originalTranscript,
                       isExpanded: reportState.isTranscriptExpanded,
@@ -1017,5 +1020,127 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
         ),
       ),
     );
+  }
+
+  List<Widget> _buildUploadedOcrRecordsSection() {
+    final recordsState = ref.watch(medicalRecordsProvider);
+    final labs = recordsState.labReports;
+    final rxs = recordsState.prescriptions;
+    if (labs.isEmpty && rxs.isEmpty) return const [];
+
+    return [
+      Row(
+        children: [
+          const Icon(Icons.auto_awesome_rounded, size: 18, color: Color(0xFF7C3AED)),
+          const SizedBox(width: 8),
+          Text(
+            'Uploaded Records (AI OCR Extracted)',
+            style: AppStyles.heading3.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.cardSurface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFDDD6FE), width: 1.2),
+          boxShadow: AppStyles.cardShadow,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (labs.isNotEmpty) ...[
+              Text(
+                'Lab Reports (${labs.length})',
+                style: AppStyles.bodySmall.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.medicalBlue,
+                ),
+              ),
+              const SizedBox(height: 6),
+              ...labs.map(
+                (lab) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${lab.testName} · ${lab.labName}',
+                        style: AppStyles.bodyRegular.copyWith(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      if (lab.parameters.isNotEmpty)
+                        Text(
+                          lab.parameters
+                              .map((p) =>
+                                  '${p.name}: ${p.value} ${p.unit}${p.isAbnormal ? " (Flag)" : ""}')
+                              .join(' • '),
+                          style: AppStyles.bodySmall.copyWith(
+                            fontSize: 12,
+                            color: lab.status == LabReportStatus.attentionNeeded
+                                ? AppColors.coralError
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            if (labs.isNotEmpty && rxs.isNotEmpty)
+              const Divider(height: 16, color: AppColors.borderSubtle),
+            if (rxs.isNotEmpty) ...[
+              Text(
+                'Prescriptions (${rxs.length})',
+                style: AppStyles.bodySmall.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primaryTeal,
+                ),
+              ),
+              const SizedBox(height: 6),
+              ...rxs.map(
+                (rx) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${rx.doctorName} · ${rx.diagnosis}',
+                        style: AppStyles.bodyRegular.copyWith(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      if (rx.medications.isNotEmpty)
+                        Text(
+                          rx.medications
+                              .map((m) => '${m.name} ${m.dosage} (${m.frequency})')
+                              .join(' • '),
+                          style: AppStyles.bodySmall.copyWith(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      const SizedBox(height: 20),
+    ];
   }
 }

@@ -133,6 +133,66 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Gemini Vision OCR endpoint for uploaded prescriptions & lab reports
+  if (req.url === '/api/gemini-parse-document' && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => body += chunk);
+    req.on('end', () => {
+      try {
+        const data = JSON.parse(body || '{}');
+        const fileBase64 = (data.fileBase64 || '').toString();
+        const mimeType = (data.mimeType || 'image/jpeg').toString();
+        const fileName = (data.fileName || 'document').toString();
+        if (!fileBase64) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Missing fileBase64' }));
+          return;
+        }
+        const prompt = `You are a clinical document OCR assistant for MediAssist.
+Inspect this uploaded medical document ("${fileName}") carefully and extract structured information.
+Respond ONLY with valid JSON with these exact keys:
+{
+  "documentType": "lab_report | prescription | discharge_summary | scan_or_xray | other",
+  "title": "Concise document title",
+  "doctorOrLab": "Doctor name or Lab name if visible, else ''",
+  "hospitalOrClinic": "Hospital or clinic name if visible, else ''",
+  "diagnosis": "Primary diagnosis or impression if visible, else ''",
+  "summary": "2-3 sentence plain clinical summary of the findings on the page",
+  "medications": [
+    { "name": "Medicine name", "dosage": "e.g. 500mg", "frequency": "e.g. 1-0-1", "duration": "e.g. 5 days" }
+  ],
+  "labParameters": [
+    { "name": "Test name", "value": "numeric/text value", "unit": "e.g. mg/dL", "referenceRange": "e.g. 70-100", "isAbnormal": false }
+  ]
+}`;
+        const parts = [
+          { text: prompt },
+          { inlineData: { mimeType: mimeType, data: fileBase64 } }
+        ];
+        callGeminiPartsModel(GEMINI_MODEL, parts, "application/json", (err, text) => {
+          if (!err && text) {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ result: text }));
+            return;
+          }
+          callGeminiPartsModel(GEMINI_FALLBACK_MODEL, parts, "application/json", (err2, text2) => {
+            if (err2) {
+              res.writeHead(500, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ error: err2.message }));
+              return;
+            }
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ result: text2 || '{}' }));
+          });
+        });
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Invalid JSON' }));
+      }
+    });
+    return;
+  }
+
   // Gemini AI Health Q&A Chat endpoint
   if (req.url === '/api/gemini-chat' && req.method === 'POST') {
     let body = '';

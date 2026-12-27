@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_styles.dart';
+import '../../../core/router/app_router.dart';
+import '../../profile/providers/profile_provider.dart';
 import '../models/medical_record_model.dart';
 import '../providers/medical_records_provider.dart';
 import '../widgets/lab_report_card.dart';
@@ -25,6 +28,7 @@ class _LabReportsScreenState extends ConsumerState<LabReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final labs = ref.watch(medicalRecordsProvider).labReports;
+    final l10n = AppLocalizations(ref.watch(profileProvider).languagePreferences.appLanguage);
 
     final categories = ['All', 'Hematology', 'Biochemistry', 'Radiology', 'Diabetes Care'];
 
@@ -38,12 +42,18 @@ class _LabReportsScreenState extends ConsumerState<LabReportsScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.medicalRecords);
+            }
+          },
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Lab & Diagnostic Reports', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(l10n.labReports, style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               '${labs.length} Verified Diagnostic Results',
               style: AppStyles.bodySmall.copyWith(

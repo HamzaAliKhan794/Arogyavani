@@ -7,6 +7,9 @@ external void _maSaveLocal(JSString key, JSString value);
 @JS('maLoadLocal')
 external JSString _maLoadLocal(JSString key);
 
+@JS('maClearAllLocal')
+external JSBoolean _maClearAllLocal();
+
 /// Lightweight browser localStorage wrapper (no-op on non-web platforms).
 class LocalStorageBridge {
   LocalStorageBridge._();
@@ -25,6 +28,15 @@ class LocalStorageBridge {
       return raw.isEmpty ? null : raw;
     } catch (_) {
       return null;
+    }
+  }
+
+  static bool clearAll() {
+    if (!kIsWeb) return false;
+    try {
+      return _maClearAllLocal().toDart;
+    } catch (_) {
+      return false;
     }
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../providers/profile_provider.dart';
@@ -73,17 +74,24 @@ class _LanguagePreferencesScreenState extends ConsumerState<LanguagePreferencesS
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations(_selectedAppLanguage);
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/patient/profile');
+            }
+          },
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Language Preferences', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(l10n.languagePreferencesTitle, style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Display language & AI voice recognition',
               style: AppStyles.bodySmall.copyWith(
@@ -207,7 +215,7 @@ class _LanguagePreferencesScreenState extends ConsumerState<LanguagePreferencesS
                 ],
               ),
               child: PrimaryButton(
-                text: 'Save Language Settings',
+                text: l10n.saveLanguageButton,
                 icon: Icons.check_rounded,
                 onPressed: _handleSave,
               ),

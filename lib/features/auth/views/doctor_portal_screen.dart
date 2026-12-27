@@ -12,6 +12,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/security_lock_footer.dart';
 import '../../doctor/models/doctor_models.dart';
 import '../../doctor/providers/doctor_provider.dart';
+import '../../profile/providers/profile_provider.dart';
 import '../models/user_role.dart';
 import '../providers/auth_provider.dart';
 
@@ -55,6 +56,9 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
           role: UserRole.doctor,
         );
     try {
+      ref.read(profileProvider.notifier).updateDoctorProfile(
+            registrationNumber: license,
+          );
       await ref.read(doctorProvider.notifier).updateProfile(
             DoctorProfileUpdate(fullName: 'Doctor ($license)'),
           );

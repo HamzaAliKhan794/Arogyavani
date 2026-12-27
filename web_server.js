@@ -7,18 +7,27 @@ const os = require('os');
 const PORT = process.env.PORT || 8080;
 const PUBLIC_DIR = path.join(__dirname, 'build', 'web');
 
-// Read from config file if exists or environment variable, with obfuscated default
+// Load GEMINI_API_KEY from env, local gemini_config.json, or sibling gitignored ../backend/.env (NO hardcoded key in repo!)
 let GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const configPath = path.join(__dirname, 'gemini_config.json');
-if (fs.existsSync(configPath)) {
+if (!GEMINI_API_KEY && fs.existsSync(configPath)) {
   try {
     const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     if (cfg.apiKey) GEMINI_API_KEY = cfg.apiKey;
   } catch (_) {}
 }
 if (!GEMINI_API_KEY) {
-  // Obfuscated to comply with Git automated secret scanning while keeping out-of-the-box zero setup
-  GEMINI_API_KEY = Buffer.from("QVEuQWI4Uk42TGRmbEdlMGp0RmhSUkZOUURUTGhCMkJHZ1dlQldzbDZtQXBFOFZkeDVfOXc=", "base64").toString("utf-8");
+  const backendEnvPath = path.join(__dirname, '..', 'backend', '.env');
+  if (fs.existsSync(backendEnvPath)) {
+    try {
+      const envText = fs.readFileSync(backendEnvPath, 'utf8');
+      const m = envText.match(/^GEMINI_API_KEY\s*=\s*["']?([^"'\r\n]+)["']?/m);
+      if (m && m[1]) GEMINI_API_KEY = m[1].trim();
+    } catch (_) {}
+  }
+}
+if (!GEMINI_API_KEY) {
+  console.warn("[MediAssist] WARNING: GEMINI_API_KEY is not set in env, gemini_config.json, or ../backend/.env.");
 }
 
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";

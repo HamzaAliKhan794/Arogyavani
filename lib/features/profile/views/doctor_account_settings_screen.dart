@@ -93,7 +93,14 @@ class DoctorAccountSettingsScreen extends ConsumerWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Digital Signature Token:', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w600)),
-                      const Text('Class 3 DSC Connected', style: TextStyle(color: AppColors.medicalBlue, fontWeight: FontWeight.w700, fontSize: 12)),
+                      Text(
+                        d.registrationNumber.isNotEmpty ? 'Pending DSC Setup' : 'Not Connected',
+                        style: TextStyle(
+                          color: d.registrationNumber.isNotEmpty ? AppColors.medicalBlue : AppColors.textMuted,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
                     ],
                   ),
                 ],

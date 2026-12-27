@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,7 +6,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_config.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/utils/local_storage_bridge.dart';
 import '../../../core/widgets/arogyavani_badge.dart';
 import '../../../core/widgets/arogyavani_card.dart';
 import '../../../core/widgets/global_state_views.dart';
@@ -22,9 +26,12 @@ class DoctorDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
+  int _pilotSummariesReviewed = 0;
+
   @override
   void initState() {
     super.initState();
+    _loadPilotMetrics();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(doctorProvider.notifier).loadProfile();
       ref.read(doctorProvider.notifier).loadVerificationStatus();
@@ -32,11 +39,39 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
     });
   }
 
+  void _loadPilotMetrics() {
+    final raw = LocalStorageBridge.load('pilot_metrics');
+    if (raw != null) {
+      try {
+        final m = jsonDecode(raw) as Map<String, dynamic>;
+        _pilotSummariesReviewed = (m['summaries_reviewed'] as num?)?.toInt() ?? 0;
+      } catch (_) {}
+    }
+  }
+
+  void _recordPilotSummaryReview() {
+    setState(() => _pilotSummariesReviewed += 1);
+    LocalStorageBridge.save(
+      'pilot_metrics',
+      jsonEncode({
+        'summaries_reviewed': _pilotSummariesReviewed,
+        'minutes_saved': (_pilotSummariesReviewed * 4.5).round(),
+        'updated_at': DateTime.now().toIso8601String(),
+      }),
+    );
+  }
+
   void _showPhoneOtpLookupDialog(BuildContext context) {
     final phoneCtrl = TextEditingController();
     final otpCtrl = TextEditingController();
     String? generatedOtp;
+    String? backendShareId;
+    bool otpRequested = false;
+    bool isBusy = false;
     String? errorMsg;
+
+    final authState = ref.read(authProvider);
+    final useRealBackend = !ApiConfig.isMockAuthEnabled && authState.isAuthenticated;
 
     showDialog(
       context: context,
@@ -55,7 +90,7 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (generatedOtp == null) ...[
+                if (!otpRequested) ...[
                   Text(
                     'Enter the patient\'s 10-digit registered mobile number to request a one-time access code.',
                     style: AppStyles.bodySmall,
@@ -72,19 +107,21 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
                     ),
                   ),
                 ] else ...[
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFF59E0B)),
+                  if (generatedOtp != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF3C7),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFF59E0B)),
+                      ),
+                      child: Text(
+                        '${useRealBackend ? "Dev Test OTP" : "Local Mode Test OTP (no SMS provider configured)"}: $generatedOtp',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+                      ),
                     ),
-                    child: Text(
-                      'Local Mode Test OTP (no SMS provider configured): $generatedOtp',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
+                    const SizedBox(height: 12),
+                  ],
                   TextField(
                     controller: otpCtrl,
                     keyboardType: TextInputType.number,
@@ -103,39 +140,88 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(dialogCtx),
+                onPressed: isBusy ? null : () => Navigator.pop(dialogCtx),
                 child: const Text('Cancel'),
               ),
               FilledButton(
-                onPressed: () {
-                  if (generatedOtp == null) {
-                    final digits = phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
-                    if (digits.length != 10) {
-                      setDialogState(() => errorMsg = 'Please enter a valid 10-digit mobile number.');
-                      return;
-                    }
-                    final code = (100000 + Random().nextInt(900000)).toString();
-                    setDialogState(() {
-                      generatedOtp = code;
-                      errorMsg = null;
-                    });
-                  } else {
-                    if (otpCtrl.text.trim() != generatedOtp) {
-                      setDialogState(() => errorMsg = 'Invalid OTP. Please enter the 6-digit code shown above.');
-                      return;
-                    }
-                    Navigator.pop(dialogCtx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Patient verified via Phone + OTP. Opening clinical summary.'),
-                        backgroundColor: AppColors.emeraldSuccess,
-                      ),
-                    );
-                    context.push(AppRoutes.clinicalReport);
-                  }
-                },
+                onPressed: isBusy
+                    ? null
+                    : () async {
+                        if (!otpRequested) {
+                          final digits = phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+                          if (digits.length != 10) {
+                            setDialogState(() => errorMsg = 'Please enter a valid 10-digit mobile number.');
+                            return;
+                          }
+                          if (useRealBackend) {
+                            setDialogState(() {
+                              isBusy = true;
+                              errorMsg = null;
+                            });
+                            try {
+                              final res = await ref.read(apiClientProvider).dio.post(
+                                    '/api/v1/doctor/lookup/request-otp',
+                                    data: {'phone_number': digits},
+                                  );
+                              final data = res.data as Map<String, dynamic>;
+                              setDialogState(() {
+                                backendShareId = data['share_id']?.toString();
+                                generatedOtp = data['dev_otp']?.toString();
+                                otpRequested = true;
+                                isBusy = false;
+                              });
+                            } catch (e) {
+                              setDialogState(() {
+                                isBusy = false;
+                                errorMsg = 'Could not request OTP for that number. Please confirm patient is registered.';
+                              });
+                            }
+                            return;
+                          }
+                          final code = (100000 + Random().nextInt(900000)).toString();
+                          setDialogState(() {
+                            generatedOtp = code;
+                            otpRequested = true;
+                            errorMsg = null;
+                          });
+                        } else {
+                          final entered = otpCtrl.text.trim();
+                          if (useRealBackend && backendShareId != null) {
+                            setDialogState(() {
+                              isBusy = true;
+                              errorMsg = null;
+                            });
+                            try {
+                              await ref.read(apiClientProvider).dio.post(
+                                    '/api/v1/doctor/lookup/verify-otp',
+                                    data: {'share_id': backendShareId, 'otp': entered},
+                                  );
+                            } catch (_) {
+                              setDialogState(() {
+                                isBusy = false;
+                                errorMsg = 'Invalid or expired OTP. Please try again.';
+                              });
+                              return;
+                            }
+                          } else if (entered != generatedOtp) {
+                            setDialogState(() => errorMsg = 'Invalid OTP. Please enter the 6-digit code shown above.');
+                            return;
+                          }
+                          _recordPilotSummaryReview();
+                          if (!dialogCtx.mounted) return;
+                          Navigator.pop(dialogCtx);
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(this.context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Patient verified via Phone + OTP. Opening clinical summary.'),
+                              backgroundColor: AppColors.emeraldSuccess,
+                            ),
+                          );
+                          this.context.push(AppRoutes.clinicalReport);
+                        }
+                      },
                 style: FilledButton.styleFrom(backgroundColor: AppColors.medicalBlue),
-                child: Text(generatedOtp == null ? 'Send OTP' : 'Verify & Open Record'),
+                child: Text(isBusy ? 'Please wait...' : (!otpRequested ? 'Send OTP' : 'Verify & Open Record')),
               ),
             ],
           );
@@ -297,6 +383,46 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
             ],
 
             // Action Tile: Scan QR Code
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.borderSubtle),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text('$_pilotSummariesReviewed', style: AppStyles.heading3.copyWith(color: AppColors.medicalBlue)),
+                        Text('Summaries Reviewed', style: AppStyles.bodySmall.copyWith(fontSize: 11)),
+                      ],
+                    ),
+                  ),
+                  Container(width: 1, height: 32, color: AppColors.borderSubtle),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text('${(_pilotSummariesReviewed * 4.5).round()}m', style: AppStyles.heading3.copyWith(color: AppColors.emeraldSuccess)),
+                        Text('Est. Time Saved', style: AppStyles.bodySmall.copyWith(fontSize: 11)),
+                      ],
+                    ),
+                  ),
+                  Container(width: 1, height: 32, color: AppColors.borderSubtle),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text('< 5s', style: AppStyles.heading3.copyWith(color: const Color(0xFF7C3AED))),
+                        Text('AI Summary SLA', style: AppStyles.bodySmall.copyWith(fontSize: 11)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
             ArogyavaniCard(
               padding: const EdgeInsets.all(18),
               onTap: () => context.push(AppRoutes.doctorQrScanner),

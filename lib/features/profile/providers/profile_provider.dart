@@ -557,6 +557,7 @@ class ProfileNotifier extends Notifier<ProfileState> {
   // --- Doctor Updates ---
   void updateDoctorProfile({
     String? fullName,
+    String? registrationNumber,
     String? qualifications,
     String? hospitalName,
     String? consultationRoom,
@@ -567,6 +568,7 @@ class ProfileNotifier extends Notifier<ProfileState> {
     state = state.copyWith(
       doctorProfile: state.doctorProfile.copyWith(
         fullName: fullName,
+        registrationNumber: registrationNumber,
         qualifications: qualifications,
         hospitalName: hospitalName,
         consultationRoom: consultationRoom,

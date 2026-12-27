@@ -281,6 +281,19 @@
     window.maLoadLocal = function(key) {
       try { return localStorage.getItem('mediassist_' + key) || ""; } catch (_) { return ""; }
     };
+    window.maClearAllLocal = function() {
+      try {
+        var keysToRemove = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf('mediassist_') === 0) keysToRemove.push(k);
+        }
+        for (var j = 0; j < keysToRemove.length; j++) {
+          localStorage.removeItem(keysToRemove[j]);
+        }
+        return true;
+      } catch (_) { return false; }
+    };
 
     // Open external URL or tel: link cleanly in browser
     window.maOpenUrl = function(url) {
@@ -399,15 +412,50 @@
           window._maQrStream = stream;
           video.srcObject = stream;
           video.play().catch(function(_) {});
+
+          function startJsQrFallback() {
+            function runCanvasLoop() {
+              if (done) return;
+              var canvas = document.createElement('canvas');
+              var ctx = canvas.getContext('2d', { willReadFrequently: true });
+              status.textContent = 'Scanning for QR code (Safari/Firefox mode)...';
+              window._maQrTimer = setInterval(function() {
+                if (done || video.readyState < 2 || !window.jsQR) return;
+                canvas.width = video.videoWidth || 320;
+                canvas.height = video.videoHeight || 240;
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                try {
+                  var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                  var code = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+                  if (!done && code && code.data) {
+                    finish(code.data);
+                  }
+                } catch (_) {}
+              }, 250);
+            }
+            if (window.jsQR) {
+              runCanvasLoop();
+              return;
+            }
+            status.textContent = 'Loading cross-browser QR decoder...';
+            var s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+            s.onload = runCanvasLoop;
+            s.onerror = function() {
+              status.textContent = 'Could not load QR decoder offline. Please use Enter PIN or Simulate Scan.';
+            };
+            document.head.appendChild(s);
+          }
+
           if (typeof BarcodeDetector === 'undefined') {
-            status.textContent = 'Live QR decoding is supported in Chrome / Edge / Android. Please use Enter PIN or Simulate Scan.';
+            startJsQrFallback();
             return;
           }
           var detector;
           try {
             detector = new BarcodeDetector({ formats: ['qr_code'] });
           } catch (_) {
-            status.textContent = 'QR detector unavailable on this browser. Please use Enter PIN or Simulate Scan.';
+            startJsQrFallback();
             return;
           }
           status.textContent = 'Scanning for QR code...';

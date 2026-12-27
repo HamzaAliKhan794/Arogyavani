@@ -35,12 +35,15 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
     final expCtrl = TextEditingController(text: (profile?.yearsOfExperience ?? 0).toString());
     final affilCtrl = TextEditingController(text: profile?.clinicHospitalAffiliation ?? '');
 
+    final localDoctor = ref.read(profileProvider).doctorProfile;
     final regNumber = (profile?.medicalRegistrationNumber.isNotEmpty == true)
         ? profile!.medicalRegistrationNumber
-        : 'Not provided';
+        : (localDoctor.registrationNumber.isNotEmpty
+            ? localDoctor.registrationNumber
+            : 'Not provided');
     final council = (profile?.medicalCouncilName.isNotEmpty == true)
         ? profile!.medicalCouncilName
-        : 'Not provided';
+        : 'Pending Council Verification';
     final isSuspended = profile?.isSuspended ?? false;
     final isInactive = !(profile?.isActive ?? true);
 
@@ -86,7 +89,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                   TextField(
                     controller: nameCtrl,
                     decoration: const InputDecoration(
-                      hintText: 'e.g. Dr. Rajesh Sharma, MD',
+                      hintText: 'Enter full name as per registration',
                       prefixIcon: Icon(Icons.person_outline_rounded),
                     ),
                   ),
@@ -135,7 +138,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                   TextField(
                     controller: affilCtrl,
                     decoration: const InputDecoration(
-                      hintText: 'e.g. AIIMS New Delhi / Max Super Speciality',
+                      hintText: 'Enter clinic or hospital name',
                       prefixIcon: Icon(Icons.local_hospital_outlined),
                     ),
                   ),
@@ -563,12 +566,21 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.verified_rounded, size: 18, color: AppColors.emeraldSuccess),
+                        Icon(
+                          d.registrationNumber.isNotEmpty ? Icons.pending_actions_rounded : Icons.info_outline_rounded,
+                          size: 18,
+                          color: d.registrationNumber.isNotEmpty ? AppColors.medicalBlue : AppColors.textMuted,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Digital Prescription Certificate: Active (MCI / NBE Approved)',
-                            style: AppStyles.bodySmall.copyWith(color: AppColors.emeraldSuccess, fontWeight: FontWeight.w600),
+                            d.registrationNumber.isNotEmpty
+                                ? 'Digital Prescription Certificate: Pending council verification'
+                                : 'Digital Prescription Certificate: Not configured',
+                            style: AppStyles.bodySmall.copyWith(
+                              color: d.registrationNumber.isNotEmpty ? AppColors.medicalBlue : AppColors.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],

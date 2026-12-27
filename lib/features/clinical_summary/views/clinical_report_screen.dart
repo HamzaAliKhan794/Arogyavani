@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/network/api_config.dart';
 import '../../../core/router/app_router.dart';
@@ -12,6 +13,7 @@ import '../../auth/data/fake_auth_remote_data_source.dart';
 import '../../auth/models/user_role.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
+import '../../profile/providers/profile_provider.dart';
 import '../../records/models/medical_record_model.dart';
 import '../../records/providers/medical_records_provider.dart';
 import '../models/clinical_report_model.dart';
@@ -860,6 +862,7 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
   Widget _buildPrototypeScreen(BuildContext context) {
     final reportState = ref.watch(clinicalReportProvider);
     final report = reportState.currentReport;
+    final l10n = AppLocalizations(ref.watch(profileProvider).languagePreferences.appLanguage);
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
@@ -875,7 +878,7 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Doctor-Ready Clinical Report',
+              l10n.clinicalReportTitle,
               style: AppStyles.heading3.copyWith(
                 fontSize: 16.5,
                 fontWeight: FontWeight.w700,
@@ -927,7 +930,7 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      'History of Present Illness (HPI):',
+                      l10n.hpiLabel,
                       style: AppStyles.heading3.copyWith(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -1010,7 +1013,7 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
                 ],
               ),
               child: PrimaryButton(
-                text: 'Done & Return to Dashboard',
+                text: l10n.doneReturnDashboard,
                 height: 52,
                 borderRadius: 14,
                 onPressed: () => _handleDone(context, ref),
@@ -1024,6 +1027,7 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
 
   List<Widget> _buildUploadedOcrRecordsSection() {
     final recordsState = ref.watch(medicalRecordsProvider);
+    final l10n = AppLocalizations(ref.watch(profileProvider).languagePreferences.appLanguage);
     final labs = recordsState.labReports;
     final rxs = recordsState.prescriptions;
     if (labs.isEmpty && rxs.isEmpty) return const [];
@@ -1034,7 +1038,7 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
           const Icon(Icons.auto_awesome_rounded, size: 18, color: Color(0xFF7C3AED)),
           const SizedBox(width: 8),
           Text(
-            'Uploaded Records (AI OCR Extracted)',
+            l10n.uploadedOcrSection,
             style: AppStyles.heading3.copyWith(
               fontSize: 15,
               fontWeight: FontWeight.w700,

@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/global_state_views.dart';
 import '../../../core/widgets/security_lock_footer.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../profile/providers/profile_provider.dart';
 import '../models/medical_record_model.dart';
 import '../providers/medical_records_provider.dart';
 import '../widgets/document_item_card.dart';
@@ -23,6 +25,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
     final state = ref.watch(medicalRecordsProvider);
     final notifier = ref.read(medicalRecordsProvider.notifier);
     final authState = ref.watch(authProvider);
+    final l10n = AppLocalizations(ref.watch(profileProvider).languagePreferences.appLanguage);
 
     // In real auth mode, if documents have not been loaded yet, trigger load
     if (!state.isMock &&
@@ -85,7 +88,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Medical Records', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(l10n.medicalRecordsTitle, style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'MediAssist Health Vault · ${counts['All']} Records',
               style: AppStyles.bodySmall.copyWith(
@@ -138,7 +141,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
                     child: FilledButton.icon(
                       onPressed: () => context.push(AppRoutes.medicalDocumentUpload),
                       icon: const Icon(Icons.upload_file_rounded, size: 18),
-                      label: const Text('Upload Document'),
+                      label: Text(l10n.uploadDocument),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.primaryTeal,
                         foregroundColor: Colors.white,

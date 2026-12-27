@@ -11,6 +11,7 @@ import '../providers/medical_records_provider.dart';
 import '../providers/patient_share_provider.dart';
 import '../widgets/qr_code_display.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class DoctorQrScreen extends ConsumerWidget {
   const DoctorQrScreen({super.key});
 
@@ -18,7 +19,7 @@ class DoctorQrScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Revoke Doctor Access?'),
+        title: Text(tr('Revoke Doctor Access?')),
         content: const Text(
           'Are you sure you want to revoke doctor access? '
           'This action will immediately terminate active consultation sessions and invalidate the QR code.',
@@ -26,12 +27,12 @@ class DoctorQrScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.coralError),
-            child: const Text('Revoke Access'),
+            child: Text(tr('Revoke Access')),
           ),
         ],
       ),
@@ -48,8 +49,8 @@ class DoctorQrScreen extends ConsumerWidget {
     ref.read(medicalRecordsProvider.notifier).revokeSession();
 
     messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Doctor access pass terminated immediately.'),
+      SnackBar(
+        content: Text(tr('Doctor access pass terminated immediately.')),
         backgroundColor: AppColors.coralError,
         duration: Duration(seconds: 2),
       ),
@@ -83,7 +84,7 @@ class DoctorQrScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Doctor Access Pass', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('Doctor Access Pass'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Show QR at OPD Consultation Desk',
               style: AppStyles.bodySmall.copyWith(
@@ -96,7 +97,7 @@ class DoctorQrScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            tooltip: 'Configure Permissions',
+            tooltip: tr('Configure Permissions'),
             icon: const Icon(Icons.tune_rounded),
             onPressed: () => context.push(AppRoutes.shareConfiguration),
           ),
@@ -109,8 +110,8 @@ class DoctorQrScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const DevModeBanner(
-                message: 'Development Simulation: QR payload and 6-digit access PIN (AV-4892) are locally simulated for frontend evaluation. Production deployment requires ABDM HIU/HIP gateway digital signatures.',
+              DevModeBanner(
+                message: 'Development Simulation: QR payload and access PIN (${session.accessPin}) are locally simulated for frontend evaluation. Production deployment requires ABDM HIU/HIP gateway digital signatures.',
               ),
               const SizedBox(height: 14),
 
@@ -130,7 +131,7 @@ class DoctorQrScreen extends ConsumerWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => context.push(AppRoutes.shareConfiguration),
                       icon: const Icon(Icons.tune_rounded, size: 16),
-                      label: const Text('Customize Data', style: TextStyle(fontSize: 12.5)),
+                      label: Text(tr('Customize Data'), style: TextStyle(fontSize: 12.5)),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.medicalBlue,
                         side: const BorderSide(color: AppColors.borderSubtle, width: 1.2),
@@ -144,7 +145,7 @@ class DoctorQrScreen extends ConsumerWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => context.push(AppRoutes.shareAccessStatus),
                       icon: const Icon(Icons.history_rounded, size: 16),
-                      label: const Text('Access Logs', style: TextStyle(fontSize: 12.5)),
+                      label: Text(tr('Access Logs'), style: TextStyle(fontSize: 12.5)),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.textPrimary,
                         side: const BorderSide(color: AppColors.borderSubtle, width: 1.2),
@@ -163,15 +164,15 @@ class DoctorQrScreen extends ConsumerWidget {
                   onPressed: () {
                     notifier.resetShareSession();
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('New 15-minute secure QR pass generated'),
+                      SnackBar(
+                        content: Text(tr('New 15-minute secure QR pass generated')),
                         backgroundColor: AppColors.primaryTeal,
                         duration: Duration(seconds: 2),
                       ),
                     );
                   },
                   icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: const Text('Generate New QR Pass'),
+                  label: Text(tr('Generate New QR Pass')),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.medicalBlue,
                     foregroundColor: Colors.white,

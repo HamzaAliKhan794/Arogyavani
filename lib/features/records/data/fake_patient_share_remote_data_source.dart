@@ -66,6 +66,27 @@ class FakePatientShareRemoteDataSource implements PatientShareRemoteDataSource {
 
     final id = 'share-${DateTime.now().millisecondsSinceEpoch}-${Random().nextInt(1000)}';
     final now = DateTime.now();
+    // Supersede any previously active grant so only one grant is active at a time
+    for (var i = 0; i < _shares.length; i++) {
+      final old = _shares[i];
+      if (old.status == ShareStatuses.active) {
+        _shares[i] = PatientShareDetailResponse(
+          id: old.id,
+          patientId: old.patientId,
+          doctorId: old.doctorId,
+          shareScope: old.shareScope,
+          status: ShareStatuses.revoked,
+          expiresAt: old.expiresAt,
+          sessionValidUntil: old.sessionValidUntil,
+          redeemedAt: old.redeemedAt,
+          revokedAt: now,
+          hasPin: old.hasPin,
+          createdAt: old.createdAt,
+          allowedCategories: old.allowedCategories,
+          targetConsultationId: old.targetConsultationId,
+        );
+      }
+    }
     final expiresAt = now.add(const Duration(minutes: 15));
     final qrToken = 'ephemeral_qr_token_${Random().nextInt(999999999)}';
 

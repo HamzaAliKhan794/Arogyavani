@@ -195,7 +195,7 @@ class _LabReportsScreenState extends ConsumerState<LabReportsScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('Complete Parameter Table:', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+            Text(tr('Complete Parameter Table:'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             Expanded(
               child: ListView.separated(
@@ -256,7 +256,7 @@ class _LabReportsScreenState extends ConsumerState<LabReportsScreen> {
                 minimumSize: const Size.fromHeight(48),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text('Close'),
+              child: Text(tr('Close')),
             ),
           ],
         ),

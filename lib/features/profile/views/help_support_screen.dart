@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/utils/local_storage_bridge.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class HelpSupportScreen extends StatefulWidget {
   const HelpSupportScreen({super.key});
 
@@ -69,7 +70,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   void _handleSubmitTicket() {
     if (_queryController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please describe your query before submitting.')),
+        SnackBar(content: Text(tr('Please describe your query before submitting.'))),
       );
       return;
     }
@@ -107,7 +108,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Help & Support', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('Help & Support'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'FAQs, 24/7 Helplines & Patient Assistance',
               style: AppStyles.bodySmall.copyWith(
@@ -148,10 +149,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _HelplinePill(number: '1075', label: 'National Health'),
-                      _HelplinePill(number: '108', label: 'Ambulance SOS'),
-                      _HelplinePill(number: '102', label: 'Pregnancy Care'),
-                      _HelplinePill(number: '112', label: 'Emergency All'),
+                      _HelplinePill(number: '1075', label: tr('National Health')),
+                      _HelplinePill(number: '108', label: tr('Ambulance SOS')),
+                      _HelplinePill(number: '102', label: tr('Pregnancy Care')),
+                      _HelplinePill(number: '112', label: tr('Emergency All')),
                     ],
                   ),
                 ],
@@ -160,7 +161,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             const SizedBox(height: 24),
 
             // FAQs Accordion
-            Text('Frequently Asked Questions', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('Frequently Asked Questions'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
             ...faqs.map((faq) {
               return Container(
@@ -196,7 +197,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             const SizedBox(height: 24),
 
             // Contact Support Desk
-            Text('Submit a Support Query', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('Submit a Support Query'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(16),
@@ -211,7 +212,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 children: [
                   DropdownButtonFormField<String>(
                     initialValue: _selectedTopic,
-                    decoration: const InputDecoration(labelText: 'Topic'),
+                    decoration: InputDecoration(labelText: tr('Topic')),
                     items: [
                       'Voice Intake & Speech',
                       'Doctor QR Sharing',
@@ -227,9 +228,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   TextField(
                     controller: _queryController,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Describe your issue or suggestion',
-                      hintText: 'Tell us how we can assist you...',
+                    decoration: InputDecoration(
+                      labelText: tr('Describe your issue or suggestion'),
+                      hintText: tr('Tell us how we can assist you...'),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -238,7 +239,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     child: FilledButton.icon(
                       onPressed: _handleSubmitTicket,
                       icon: const Icon(Icons.send_rounded, size: 16),
-                      label: const Text('Submit Support Request'),
+                      label: Text(tr('Submit Support Request')),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.medicalBlue,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -251,7 +252,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             ),
             if (_submittedTickets.isNotEmpty) ...[
               const SizedBox(height: 20),
-              Text('Your Recent Support Tickets', style: AppStyles.heading3.copyWith(fontSize: 15)),
+              Text(tr('Your Recent Support Tickets'), style: AppStyles.heading3.copyWith(fontSize: 15)),
               const SizedBox(height: 10),
               ..._submittedTickets.map((t) => Container(
                     margin: const EdgeInsets.only(bottom: 8),

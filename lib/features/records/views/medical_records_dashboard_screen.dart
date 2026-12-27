@@ -101,7 +101,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            tooltip: 'Share with Doctor',
+            tooltip: tr('Share with Doctor'),
             icon: const Icon(Icons.qr_code_2_rounded, color: AppColors.medicalBlue),
             onPressed: () => context.push(AppRoutes.doctorQr),
           ),
@@ -117,7 +117,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
               child: TextField(
                 onChanged: notifier.setSearchQuery,
                 decoration: InputDecoration(
-                  hintText: 'Search visits, tests, doctors, medications...',
+                  hintText: tr('Search visits, tests, doctors, medications...'),
                   hintStyle: AppStyles.bodySmall.copyWith(color: AppColors.textMuted),
                   prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textMuted, size: 20),
                   suffixIcon: state.searchQuery.isNotEmpty
@@ -155,7 +155,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => context.push(AppRoutes.doctorQr),
                       icon: const Icon(Icons.qr_code_rounded, size: 18),
-                      label: const Text('Doctor QR'),
+                      label: Text(tr('Doctor QR')),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.medicalBlue,
                         side: const BorderSide(color: AppColors.medicalBlue, width: 1.2),
@@ -186,7 +186,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
                   if (state.selectedCategory == 'All' || state.selectedCategory == 'OPD Visits') ...[
                     if (filteredVisits.isNotEmpty) ...[
                       _SectionHeader(
-                        title: 'OPD Consultations',
+                        title: tr('OPD Consultations'),
                         count: filteredVisits.length,
                         onViewAll: () => context.push(AppRoutes.opdVisitsHistory),
                       ),
@@ -207,7 +207,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
                   if (state.selectedCategory == 'All' || state.selectedCategory == 'Lab Reports') ...[
                     if (filteredLabs.isNotEmpty) ...[
                       _SectionHeader(
-                        title: 'Lab & Diagnostic Reports',
+                        title: tr('Lab & Diagnostic Reports'),
                         count: filteredLabs.length,
                         onViewAll: () => context.push(AppRoutes.labReports),
                       ),
@@ -228,7 +228,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
                   if (state.selectedCategory == 'All' || state.selectedCategory == 'Prescriptions') ...[
                     if (filteredPrescriptions.isNotEmpty) ...[
                       _SectionHeader(
-                        title: 'Digital Prescriptions',
+                        title: tr('Digital Prescriptions'),
                         count: filteredPrescriptions.length,
                         onViewAll: () => context.push(AppRoutes.prescriptionRecords),
                       ),
@@ -264,7 +264,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
                       ),
                     ] else if (filteredDocuments.isNotEmpty) ...[
                       _SectionHeader(
-                        title: 'Uploaded Documents & Scans',
+                        title: tr('Uploaded Documents & Scans'),
                         count: filteredDocuments.length,
                         onViewAll: null,
                       ),
@@ -279,11 +279,11 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
                             ),
                           )),
                     ] else if (state.selectedCategory == 'Uploaded Docs') ...[
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.symmetric(vertical: 24),
                         child: ArogyavaniEmptyState(
                           icon: Icons.folder_open_rounded,
-                          title: 'No Documents Uploaded Yet',
+                          title: tr('No Documents Uploaded Yet'),
                           description:
                               'Upload your lab reports, prescriptions, or imaging scans to keep them encrypted and accessible anytime.',
                         ),
@@ -328,14 +328,14 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
             Text(lab.testName, style: AppStyles.heading2.copyWith(fontSize: 18)),
             Text('${lab.testCategory} · ${lab.labName}', style: AppStyles.bodySmall),
             const SizedBox(height: 16),
-            Text('Clinical Interpretation:', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+            Text(tr('Clinical Interpretation:'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(lab.resultSummary, style: AppStyles.bodySmall.copyWith(height: 1.4)),
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: () => Navigator.pop(context),
               icon: const Icon(Icons.check_rounded),
-              label: const Text('Close'),
+              label: Text(tr('Close')),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.medicalBlue,
                 minimumSize: const Size.fromHeight(48),
@@ -371,7 +371,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 18),
-            Text('Prescription Details', style: AppStyles.heading2.copyWith(fontSize: 18)),
+            Text(tr('Prescription Details'), style: AppStyles.heading2.copyWith(fontSize: 18)),
             Text('${rx.doctorName} · Reg: ${rx.doctorRegistrationNo}', style: AppStyles.bodySmall),
             const SizedBox(height: 16),
             Text('Diagnosis: ${rx.diagnosis}', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
@@ -390,7 +390,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
                 minimumSize: const Size.fromHeight(48),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text('Close'),
+              child: Text(tr('Close')),
             ),
           ],
         ),
@@ -442,7 +442,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
                       color: AppColors.medicalBlue,
                     ),
                     const SizedBox(height: 8),
-                    Text('Document Preview Rendered', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w600)),
+                    Text(tr('Document Preview Rendered'), style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w600)),
                     Text('Notes: ${doc.notes ?? "No extra notes"}', style: AppStyles.bodySmall.copyWith(fontSize: 11)),
                   ],
                 ),
@@ -456,7 +456,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
                 minimumSize: const Size.fromHeight(48),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text('Close Preview'),
+              child: Text(tr('Close Preview')),
             ),
           ],
         ),
@@ -520,7 +520,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
               child: const Icon(Icons.delete_outline_rounded, color: AppColors.coralError, size: 20),
             ),
             const SizedBox(width: 12),
-            const Text('Delete Document', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            Text(tr('Delete Document'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           ],
         ),
         content: Text(
@@ -530,7 +530,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -538,7 +538,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
               backgroundColor: AppColors.coralError,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: const Text('Delete'),
+            child: Text(tr('Delete')),
           ),
         ],
       ),
@@ -619,7 +619,7 @@ class _SectionHeader extends StatelessWidget {
           TextButton(
             onPressed: onViewAll,
             style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 30)),
-            child: const Text('View All', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+            child: Text(tr('View All'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
           ),
       ],
     );

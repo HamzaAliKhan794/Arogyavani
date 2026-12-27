@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../providers/doctor_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 /// Screen rendering structured clinical records accessible under a specific active share grant.
 class DoctorSharedRecordDetailScreen extends ConsumerStatefulWidget {
   final String shareId;
@@ -49,7 +50,7 @@ class _DoctorSharedRecordDetailScreenState
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Shared Clinical Record', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('Shared Clinical Record'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Authorized Patient Clinical History',
               style: AppStyles.bodySmall.copyWith(
@@ -78,14 +79,14 @@ class _DoctorSharedRecordDetailScreenState
                           OutlinedButton.icon(
                             onPressed: () => ref.read(doctorProvider.notifier).loadSharedRecordDetail(widget.shareId),
                             icon: const Icon(Icons.refresh_rounded),
-                            label: const Text('Retry'),
+                            label: Text(tr('Retry')),
                           ),
                         ],
                       ),
                     ),
                   )
                 : detail == null
-                    ? const Center(child: Text('No record details found.'))
+                    ? Center(child: Text(tr('No record details found.')))
                     : SingleChildScrollView(
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                         child: Column(
@@ -182,7 +183,7 @@ class _DoctorSharedRecordDetailScreenState
 
                             // Clinical Summaries Section
                             if (detail.clinicalSummaries != null && detail.clinicalSummaries!.isNotEmpty) ...[
-                              Text('AI Clinical Summaries:', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                              Text(tr('AI Clinical Summaries:'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                               const SizedBox(height: 8),
                               ...detail.clinicalSummaries!.map((s) => Container(
                                     margin: const EdgeInsets.only(bottom: 8),
@@ -215,7 +216,7 @@ class _DoctorSharedRecordDetailScreenState
 
                             // Medical History Section
                             if (detail.medicalHistory != null && detail.medicalHistory!.isNotEmpty) ...[
-                              Text('Medical History:', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                              Text(tr('Medical History:'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                               const SizedBox(height: 8),
                               ...detail.medicalHistory!.map((h) => Container(
                                     margin: const EdgeInsets.only(bottom: 8),
@@ -243,7 +244,7 @@ class _DoctorSharedRecordDetailScreenState
 
                             // Prescriptions Section
                             if (detail.prescriptions != null && detail.prescriptions!.isNotEmpty) ...[
-                              Text('Active Prescriptions:', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                              Text(tr('Active Prescriptions:'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                               const SizedBox(height: 8),
                               ...detail.prescriptions!.map((rx) => Container(
                                     margin: const EdgeInsets.only(bottom: 8),
@@ -278,7 +279,7 @@ class _DoctorSharedRecordDetailScreenState
 
                             // Lab Reports Section
                             if (detail.labReports != null && detail.labReports!.isNotEmpty) ...[
-                              Text('Lab Reports:', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                              Text(tr('Lab Reports:'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                               const SizedBox(height: 8),
                               ...detail.labReports!.map((lab) => Container(
                                     margin: const EdgeInsets.only(bottom: 8),
@@ -306,7 +307,7 @@ class _DoctorSharedRecordDetailScreenState
 
                             // Documents Section
                             if (detail.documents != null && detail.documents!.isNotEmpty) ...[
-                              Text('Medical Documents:', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                              Text(tr('Medical Documents:'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                               const SizedBox(height: 8),
                               ...detail.documents!.map((doc) => Container(
                                     margin: const EdgeInsets.only(bottom: 8),

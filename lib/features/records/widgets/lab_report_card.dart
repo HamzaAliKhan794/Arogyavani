@@ -4,6 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../models/medical_record_model.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class LabReportCard extends StatelessWidget {
   final LabReport report;
   final VoidCallback? onViewDetails;
@@ -189,7 +190,7 @@ class LabReportCard extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: onViewDetails,
                   icon: const Icon(Icons.remove_red_eye_outlined, size: 14),
-                  label: const Text('View Parameters', style: TextStyle(fontSize: 12)),
+                  label: Text(tr('View Parameters'), style: TextStyle(fontSize: 12)),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     minimumSize: const Size(0, 36),

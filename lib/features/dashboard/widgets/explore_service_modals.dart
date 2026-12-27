@@ -11,6 +11,7 @@ import '../../profile/providers/profile_provider.dart';
 import '../../records/providers/medical_records_provider.dart';
 import '../providers/explore_services_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 @JS('maOpenUrl')
 external JSBoolean _maOpenUrl(JSString url);
 
@@ -150,11 +151,11 @@ class _FindDoctorsSheetState extends ConsumerState<_FindDoctorsSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Find Doctors', style: AppStyles.heading2.copyWith(fontSize: 20)),
+              Text(tr('Find Doctors'), style: AppStyles.heading2.copyWith(fontSize: 20)),
               FilledButton.icon(
                 onPressed: () => setState(() => _showForm = !_showForm),
                 icon: Icon(_showForm ? Icons.close : Icons.add, size: 16),
-                label: Text(_showForm ? 'Cancel' : 'Add Doctor', style: const TextStyle(fontSize: 12)),
+                label: Text(_showForm ? tr('Cancel') : tr('Add Doctor'), style: const TextStyle(fontSize: 12)),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.medicalBlue,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -163,21 +164,21 @@ class _FindDoctorsSheetState extends ConsumerState<_FindDoctorsSheet> {
             ],
           ),
           const SizedBox(height: 6),
-          Text('Save your doctors & specialists locally for quick calling.', style: AppStyles.bodySmall),
+          Text(tr('Save your doctors & specialists locally for quick calling.'), style: AppStyles.bodySmall),
           if (_showForm) ...[
             const SizedBox(height: 14),
-            TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Doctor Name *', hintText: 'e.g. Dr. Mehta')),
+            TextField(controller: _nameCtrl, decoration: InputDecoration(labelText: tr('Doctor Name *'), hintText: tr('e.g. Dr. Mehta'))),
             const SizedBox(height: 8),
-            TextField(controller: _specCtrl, decoration: const InputDecoration(labelText: 'Specialty', hintText: 'e.g. Cardiology, General')),
+            TextField(controller: _specCtrl, decoration: InputDecoration(labelText: tr('Specialty'), hintText: tr('e.g. Cardiology, General'))),
             const SizedBox(height: 8),
-            TextField(controller: _hospCtrl, decoration: const InputDecoration(labelText: 'Clinic / Hospital', hintText: 'Optional')),
+            TextField(controller: _hospCtrl, decoration: InputDecoration(labelText: tr('Clinic / Hospital'), hintText: tr('Optional'))),
             const SizedBox(height: 8),
-            TextField(controller: _phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone Number', hintText: 'Optional')),
+            TextField(controller: _phoneCtrl, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr('Phone Number'), hintText: tr('Optional'))),
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _save,
               style: FilledButton.styleFrom(backgroundColor: AppColors.primaryTeal),
-              child: const Text('Save Doctor'),
+              child: Text(tr('Save Doctor')),
             ),
           ],
           const SizedBox(height: 14),
@@ -185,7 +186,7 @@ class _FindDoctorsSheetState extends ConsumerState<_FindDoctorsSheet> {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.borderSubtle)),
-              child: Text('No doctors saved yet. Tap "Add Doctor" to save your physician details.', style: AppStyles.bodySmall, textAlign: TextAlign.center),
+              child: Text(tr('No doctors saved yet. Tap "Add Doctor" to save your physician details.'), style: AppStyles.bodySmall, textAlign: TextAlign.center),
             )
           else
             ...doctors.map((d) => Container(
@@ -208,12 +209,12 @@ class _FindDoctorsSheetState extends ConsumerState<_FindDoctorsSheet> {
                       ),
                       if (d.phone.isNotEmpty)
                         IconButton(
-                          tooltip: 'Call Doctor',
+                          tooltip: tr('Call Doctor'),
                           icon: const Icon(Icons.call_rounded, color: AppColors.emeraldSuccess, size: 20),
                           onPressed: () => _openUrl(context, 'tel:${d.phone.replaceAll(' ', '')}'),
                         ),
                       IconButton(
-                        tooltip: 'Delete',
+                        tooltip: tr('Delete'),
                         icon: const Icon(Icons.delete_outline_rounded, color: AppColors.coralError, size: 20),
                         onPressed: () => ref.read(exploreServicesProvider.notifier).removeDoctor(d.id),
                       ),
@@ -306,9 +307,9 @@ class _HospitalsSheetState extends ConsumerState<_HospitalsSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('Hospitals & Clinics', style: AppStyles.heading2.copyWith(fontSize: 20)),
+          Text(tr('Hospitals & Clinics'), style: AppStyles.heading2.copyWith(fontSize: 20)),
           const SizedBox(height: 6),
-          Text('Search real nearby hospitals via GPS (OpenStreetMap) or save your own.', style: AppStyles.bodySmall),
+          Text(tr('Search real nearby hospitals via GPS (OpenStreetMap) or save your own.'), style: AppStyles.bodySmall),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -336,21 +337,21 @@ class _HospitalsSheetState extends ConsumerState<_HospitalsSheet> {
           ],
           if (_showForm) ...[
             const SizedBox(height: 12),
-            TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Hospital / Clinic Name *')),
+            TextField(controller: _nameCtrl, decoration: InputDecoration(labelText: tr('Hospital / Clinic Name *'))),
             const SizedBox(height: 8),
-            TextField(controller: _addrCtrl, decoration: const InputDecoration(labelText: 'Address / Area')),
+            TextField(controller: _addrCtrl, decoration: InputDecoration(labelText: tr('Address / Area'))),
             const SizedBox(height: 8),
-            TextField(controller: _phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone Number')),
+            TextField(controller: _phoneCtrl, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr('Phone Number'))),
             const SizedBox(height: 10),
             FilledButton(
               onPressed: _saveManual,
               style: FilledButton.styleFrom(backgroundColor: AppColors.primaryTeal),
-              child: const Text('Save Hospital'),
+              child: Text(tr('Save Hospital')),
             ),
           ],
           if (_nearby.isNotEmpty) ...[
             const SizedBox(height: 14),
-            Text('Nearby Results (OpenStreetMap)', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+            Text(tr('Nearby Results (OpenStreetMap)'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             ..._nearby.map((h) => Container(
                   margin: const EdgeInsets.only(bottom: 8),
@@ -368,12 +369,12 @@ class _HospitalsSheetState extends ConsumerState<_HospitalsSheet> {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Open in Maps',
+                        tooltip: tr('Open in Maps'),
                         icon: const Icon(Icons.map_outlined, color: AppColors.medicalBlue, size: 19),
                         onPressed: () => _openUrl(context, h['mapUrl']?.toString() ?? ''),
                       ),
                       IconButton(
-                        tooltip: 'Save Hospital',
+                        tooltip: tr('Save Hospital'),
                         icon: const Icon(Icons.bookmark_add_outlined, color: AppColors.primaryTeal, size: 19),
                         onPressed: () {
                           ref.read(exploreServicesProvider.notifier).addHospital(
@@ -398,7 +399,7 @@ class _HospitalsSheetState extends ConsumerState<_HospitalsSheet> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.borderSubtle)),
-              child: Text('No hospitals saved yet.', style: AppStyles.bodySmall, textAlign: TextAlign.center),
+              child: Text(tr('No hospitals saved yet.'), style: AppStyles.bodySmall, textAlign: TextAlign.center),
             )
           else
             ...saved.map((h) => Container(
@@ -455,9 +456,9 @@ class _GovtSchemesSheetState extends State<_GovtSchemesSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('Govt Health Schemes', style: AppStyles.heading2.copyWith(fontSize: 20)),
+          Text(tr('Govt Health Schemes'), style: AppStyles.heading2.copyWith(fontSize: 20)),
           const SizedBox(height: 6),
-          Text('Official portals & quick eligibility check (India).', style: AppStyles.bodySmall),
+          Text(tr('Official portals & quick eligibility check (India).'), style: AppStyles.bodySmall),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(12),
@@ -465,25 +466,25 @@ class _GovtSchemesSheetState extends State<_GovtSchemesSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Quick PM-JAY Eligibility Check', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                Text(tr('Quick PM-JAY Eligibility Check'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                 CheckboxListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Age 70+ (Senior Citizen)', style: TextStyle(fontSize: 12.5)),
+                  title: Text(tr('Age 70+ (Senior Citizen)'), style: TextStyle(fontSize: 12.5)),
                   value: _senior70Plus,
                   onChanged: (v) => setState(() => _senior70Plus = v ?? false),
                 ),
                 CheckboxListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Hold BPL / SECC / Priority Ration Card', style: TextStyle(fontSize: 12.5)),
+                  title: Text(tr('Hold BPL / SECC / Priority Ration Card'), style: TextStyle(fontSize: 12.5)),
                   value: _rationCard,
                   onChanged: (v) => setState(() => _rationCard = v ?? false),
                 ),
                 Text(
                   eligiblePmJay
                       ? 'Likely eligible for Ayushman Bharat PM-JAY (up to ₹5L/year). Verify on the official portal below.'
-                      : 'Check exact eligibility using your Aadhaar / Ration card on pmjay.gov.in.',
+                      : tr('Check exact eligibility using your Aadhaar / Ration card on pmjay.gov.in.'),
                   style: AppStyles.bodySmall.copyWith(
                     color: eligiblePmJay ? AppColors.emeraldSuccess : AppColors.textSecondary,
                     fontWeight: FontWeight.w600,
@@ -494,18 +495,18 @@ class _GovtSchemesSheetState extends State<_GovtSchemesSheet> {
           ),
           const SizedBox(height: 14),
           _SchemeLinkTile(
-            title: 'Ayushman Bharat PM-JAY',
-            subtitle: '₹5 Lakh/year cashless hospital coverage',
+            title: tr('Ayushman Bharat PM-JAY'),
+            subtitle: tr('₹5 Lakh/year cashless hospital coverage'),
             url: 'https://pmjay.gov.in/',
           ),
           _SchemeLinkTile(
-            title: 'ABHA Digital Health ID',
-            subtitle: 'Create or manage your national health locker',
+            title: tr('ABHA Digital Health ID'),
+            subtitle: tr('Create or manage your national health locker'),
             url: 'https://abha.abdm.gov.in/',
           ),
           _SchemeLinkTile(
-            title: 'Jan Aushadhi Kendra',
-            subtitle: 'Find affordable generic medicine stores',
+            title: tr('Jan Aushadhi Kendra'),
+            subtitle: tr('Find affordable generic medicine stores'),
             url: 'https://janaushadhi.gov.in/',
           ),
         ],
@@ -575,20 +576,20 @@ class _RemindersSheetState extends ConsumerState<_RemindersSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('Medicine Reminders', style: AppStyles.heading2.copyWith(fontSize: 20)),
+          Text(tr('Medicine Reminders'), style: AppStyles.heading2.copyWith(fontSize: 20)),
           const SizedBox(height: 6),
-          Text('Add reminders manually or from any prescription (saved locally).', style: AppStyles.bodySmall),
+          Text(tr('Add reminders manually or from any prescription (saved locally).'), style: AppStyles.bodySmall),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 flex: 3,
-                child: TextField(controller: _medCtrl, decoration: const InputDecoration(labelText: 'Medicine Name', hintText: 'e.g. Paracetamol 500mg')),
+                child: TextField(controller: _medCtrl, decoration: InputDecoration(labelText: tr('Medicine Name'), hintText: tr('e.g. Paracetamol 500mg'))),
               ),
               const SizedBox(width: 8),
               Expanded(
                 flex: 2,
-                child: TextField(controller: _timeCtrl, decoration: const InputDecoration(labelText: 'Time / Freq', hintText: '8:00 AM')),
+                child: TextField(controller: _timeCtrl, decoration: InputDecoration(labelText: tr('Time / Freq'), hintText: tr('8:00 AM'))),
               ),
             ],
           ),
@@ -596,7 +597,7 @@ class _RemindersSheetState extends ConsumerState<_RemindersSheet> {
           FilledButton.icon(
             onPressed: _add,
             icon: const Icon(Icons.add_alarm_rounded, size: 17),
-            label: const Text('Add Reminder'),
+            label: Text(tr('Add Reminder')),
             style: FilledButton.styleFrom(backgroundColor: AppColors.primaryTeal),
           ),
           const SizedBox(height: 14),
@@ -604,7 +605,7 @@ class _RemindersSheetState extends ConsumerState<_RemindersSheet> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.borderSubtle)),
-              child: Text('No medicine reminders set yet.', style: AppStyles.bodySmall, textAlign: TextAlign.center),
+              child: Text(tr('No medicine reminders set yet.'), style: AppStyles.bodySmall, textAlign: TextAlign.center),
             )
           else
             ...reminders.map((r) => Container(
@@ -617,7 +618,7 @@ class _RemindersSheetState extends ConsumerState<_RemindersSheet> {
                       const SizedBox(width: 10),
                       Expanded(child: Text(r, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
                       IconButton(
-                        tooltip: 'Remove',
+                        tooltip: tr('Remove'),
                         icon: const Icon(Icons.delete_outline_rounded, color: AppColors.coralError, size: 19),
                         onPressed: () => ref.read(medicalRecordsProvider.notifier).removeReminder(r),
                       ),
@@ -650,16 +651,16 @@ class _EmergencySosSheet extends ConsumerWidget {
             children: [
               const Icon(Icons.warning_amber_rounded, color: AppColors.coralError, size: 24),
               const SizedBox(width: 8),
-              Text('Emergency SOS', style: AppStyles.heading2.copyWith(fontSize: 20, color: AppColors.coralError)),
+              Text(tr('Emergency SOS'), style: AppStyles.heading2.copyWith(fontSize: 20, color: AppColors.coralError)),
             ],
           ),
           const SizedBox(height: 6),
-          Text('Tap any helpline below to dial immediately (24/7 India).', style: AppStyles.bodySmall),
+          Text(tr('Tap any helpline below to dial immediately (24/7 India).'), style: AppStyles.bodySmall),
           const SizedBox(height: 14),
-          _DialTile(number: '108', label: 'Ambulance & Emergency Medical', color: AppColors.coralError),
-          _DialTile(number: '112', label: 'Unified National Emergency Helpline', color: AppColors.coralError),
-          _DialTile(number: '1075', label: 'National Health Helpline (MoHFW)', color: AppColors.medicalBlue),
-          _DialTile(number: '102', label: 'Pregnancy & Maternal Care', color: AppColors.primaryTeal),
+          _DialTile(number: '108', label: tr('Ambulance & Emergency Medical'), color: AppColors.coralError),
+          _DialTile(number: '112', label: tr('Unified National Emergency Helpline'), color: AppColors.coralError),
+          _DialTile(number: '1075', label: tr('National Health Helpline (MoHFW)'), color: AppColors.medicalBlue),
+          _DialTile(number: '102', label: tr('Pregnancy & Maternal Care'), color: AppColors.primaryTeal),
           const SizedBox(height: 10),
           if (hasContact)
             FilledButton.icon(
@@ -672,7 +673,7 @@ class _EmergencySosSheet extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.borderSubtle)),
-              child: Text('Tip: Add your personal Emergency Contact in Profile → Edit Personal Info for one-tap calling here.', style: AppStyles.bodySmall),
+              child: Text(tr('Tip: Add your personal Emergency Contact in Profile → Edit Personal Info for one-tap calling here.'), style: AppStyles.bodySmall),
             ),
         ],
       ),
@@ -757,7 +758,7 @@ class _AiAssistantSheetState extends ConsumerState<_AiAssistantSheet> {
     } catch (_) {
       notifier.addChatMessage(
         isUser: false,
-        text: 'Unable to reach AI assistant right now. Please check your connection and try again.',
+        text: tr('Unable to reach AI assistant right now. Please check your connection and try again.'),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -778,13 +779,13 @@ class _AiAssistantSheetState extends ConsumerState<_AiAssistantSheet> {
               children: [
                 const Icon(Icons.smart_toy_outlined, color: Color(0xFF7C3AED), size: 22),
                 const SizedBox(width: 8),
-                Text('AI Health Assistant', style: AppStyles.heading2.copyWith(fontSize: 19)),
+                Text(tr('AI Health Assistant'), style: AppStyles.heading2.copyWith(fontSize: 19)),
               ],
             ),
             if (messages.isNotEmpty)
               TextButton(
                 onPressed: () => ref.read(exploreServicesProvider.notifier).clearChat(),
-                child: const Text('Clear', style: TextStyle(fontSize: 12)),
+                child: Text(tr('Clear'), style: TextStyle(fontSize: 12)),
               ),
           ],
         ),
@@ -841,8 +842,8 @@ class _AiAssistantSheetState extends ConsumerState<_AiAssistantSheet> {
               child: TextField(
                 controller: _msgCtrl,
                 onSubmitted: (_) => _send(),
-                decoration: const InputDecoration(
-                  hintText: 'Ask a health question...',
+                decoration: InputDecoration(
+                  hintText: tr('Ask a health question...'),
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
               ),

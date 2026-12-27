@@ -13,6 +13,7 @@ import '../models/patient_share_model.dart';
 import '../providers/medical_records_provider.dart';
 import '../providers/patient_share_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class ShareAccessStatusScreen extends ConsumerStatefulWidget {
   const ShareAccessStatusScreen({super.key});
 
@@ -39,7 +40,7 @@ class _ShareAccessStatusScreenState extends ConsumerState<ShareAccessStatusScree
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Revoke Doctor Access?'),
+        title: Text(tr('Revoke Doctor Access?')),
         content: const Text(
           'Are you sure you want to revoke doctor access? '
           'This action will immediately terminate active consultation sessions and invalidate the QR code.',
@@ -47,12 +48,12 @@ class _ShareAccessStatusScreenState extends ConsumerState<ShareAccessStatusScree
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.coralError),
-            child: const Text('Revoke Access'),
+            child: Text(tr('Revoke Access')),
           ),
         ],
       ),
@@ -67,8 +68,8 @@ class _ShareAccessStatusScreenState extends ConsumerState<ShareAccessStatusScree
     ref.read(medicalRecordsProvider.notifier).revokeSession();
 
     messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Doctor access revoked immediately.'),
+      SnackBar(
+        content: Text(tr('Doctor access revoked immediately.')),
         backgroundColor: AppColors.coralError,
         duration: Duration(seconds: 2),
       ),
@@ -108,7 +109,7 @@ class _ShareAccessStatusScreenState extends ConsumerState<ShareAccessStatusScree
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Access Status & Audit Log', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('Access Status & Audit Log'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Real-Time Physician Consultation Tracker',
               style: AppStyles.bodySmall.copyWith(
@@ -148,7 +149,7 @@ class _ShareAccessStatusScreenState extends ConsumerState<ShareAccessStatusScree
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Session Status', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+                        Text(tr('Session Status'), style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
@@ -247,14 +248,14 @@ class _ShareAccessStatusScreenState extends ConsumerState<ShareAccessStatusScree
                             onPressed: () {
                               notifier.extendSessionTime(const Duration(minutes: 15));
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Extended access session by +15 minutes'),
+                                SnackBar(
+                                  content: Text(tr('Extended access session by +15 minutes')),
                                   duration: Duration(seconds: 2),
                                 ),
                               );
                             },
                             icon: const Icon(Icons.add_alarm_rounded, size: 16),
-                            label: const Text('+15 Mins'),
+                            label: Text(tr('+15 Mins')),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.medicalBlue,
                               side: const BorderSide(color: AppColors.medicalBlue),
@@ -318,7 +319,7 @@ class _ShareAccessStatusScreenState extends ConsumerState<ShareAccessStatusScree
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Simulate what happens when Dr. Sharma scans the QR code at his consultation terminal.',
+                      'Simulate what happens when an attending doctor scans the QR code at their consultation desk.',
                       style: AppStyles.bodySmall.copyWith(fontSize: 11.5, color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: 10),
@@ -327,19 +328,19 @@ class _ShareAccessStatusScreenState extends ConsumerState<ShareAccessStatusScree
                       child: FilledButton.icon(
                         onPressed: () {
                           notifier.simulateDoctorAccess(
-                            doctorName: 'Dr. Rajesh Sharma, MD',
-                            room: 'OPD Consultation Room 4',
+                            doctorName: 'Attending OPD Doctor',
+                            room: 'OPD Consultation Desk',
                           );
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Dr. Rajesh Sharma successfully scanned your QR code!'),
+                              content: Text('Attending doctor successfully scanned your QR code!'),
                               backgroundColor: AppColors.primaryTeal,
                               duration: Duration(seconds: 2),
                             ),
                           );
                         },
                         icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
-                        label: const Text('Simulate Doctor Scan Now'),
+                        label: Text(tr('Simulate Doctor Scan Now')),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.medicalBlue,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -353,7 +354,7 @@ class _ShareAccessStatusScreenState extends ConsumerState<ShareAccessStatusScree
               const SizedBox(height: 24),
 
               // Real-Time Audit Log Timeline
-              Text('Access Audit Trail:', style: AppStyles.heading3.copyWith(fontSize: 15)),
+              Text(tr('Access Audit Trail:'), style: AppStyles.heading3.copyWith(fontSize: 15)),
               const SizedBox(height: 12),
               if (session.accessLogs.isEmpty)
                 Container(
@@ -441,7 +442,7 @@ class _ShareAccessStatusScreenState extends ConsumerState<ShareAccessStatusScree
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Sharing Grants History:', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                  Text(tr('Sharing Grants History:'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                   if (shareState.isLoadingList)
                     const SizedBox(
                       width: 14,
@@ -451,7 +452,7 @@ class _ShareAccessStatusScreenState extends ConsumerState<ShareAccessStatusScree
                   else
                     IconButton(
                       icon: const Icon(Icons.refresh_rounded, size: 18),
-                      tooltip: 'Refresh Grants',
+                      tooltip: tr('Refresh Grants'),
                       onPressed: () => ref.read(patientShareProvider.notifier).listShares(),
                     ),
                 ],

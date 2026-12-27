@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_styles.dart';
 
+import '../constants/app_localizations.dart';
 /// Standard Empty State View
 class ArogyavaniEmptyState extends StatelessWidget {
   final IconData icon;
@@ -100,7 +101,7 @@ class ArogyavaniErrorView extends StatelessWidget {
               child: const Icon(Icons.error_outline_rounded, color: AppColors.coralError, size: 32),
             ),
             const SizedBox(height: 16),
-            Text('Something went wrong', style: AppStyles.heading3.copyWith(fontSize: 16)),
+            Text(tr('Something went wrong'), style: AppStyles.heading3.copyWith(fontSize: 16)),
             const SizedBox(height: 6),
             Text(
               message,
@@ -111,7 +112,7 @@ class ArogyavaniErrorView extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: const Text('Try Again'),
+              label: Text(tr('Try Again')),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.medicalBlue,
                 side: const BorderSide(color: AppColors.medicalBlue),
@@ -165,7 +166,7 @@ class LogoutConfirmationDialog extends StatelessWidget {
             child: const Icon(Icons.logout_rounded, color: AppColors.coralError, size: 20),
           ),
           const SizedBox(width: 12),
-          Text('Sign Out', style: AppStyles.heading3.copyWith(fontSize: 18)),
+          Text(tr('Sign Out'), style: AppStyles.heading3.copyWith(fontSize: 18)),
         ],
       ),
       content: Text(
@@ -181,7 +182,7 @@ class LogoutConfirmationDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text('Cancel', style: AppStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+          child: Text(tr('Cancel'), style: AppStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
         ),
         FilledButton(
           onPressed: () {
@@ -194,7 +195,7 @@ class LogoutConfirmationDialog extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           ),
-          child: const Text('Sign Out'),
+          child: Text(tr('Sign Out')),
         ),
       ],
     );

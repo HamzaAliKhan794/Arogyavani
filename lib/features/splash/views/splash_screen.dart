@@ -62,11 +62,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
       return;
     }
 
-    if (authState.isAuthenticated) {
-      context.go(AppRoutes.patientDashboard);
-    } else {
-      context.go(AppRoutes.roleSelection);
-    }
+    context.go(AppRoutes.roleSelection);
   }
 
   @override

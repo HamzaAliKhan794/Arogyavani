@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_styles.dart';
 
+import '../constants/app_localizations.dart';
 enum BadgeVariant {
   standard,
   patientPortal,
@@ -30,8 +31,8 @@ class ArogyavaniBadge extends StatelessWidget {
   });
 
   factory ArogyavaniBadge.patientPortal() {
-    return const ArogyavaniBadge(
-      label: 'PATIENT PORTAL',
+    return ArogyavaniBadge(
+      label: tr('PATIENT PORTAL'),
       variant: BadgeVariant.patientPortal,
       backgroundColor: Color(0xFFEFF6FF),
       textColor: AppColors.medicalBlue,
@@ -40,8 +41,8 @@ class ArogyavaniBadge extends StatelessWidget {
   }
 
   factory ArogyavaniBadge.doctorPortal() {
-    return const ArogyavaniBadge(
-      label: 'DOCTOR PORTAL',
+    return ArogyavaniBadge(
+      label: tr('DOCTOR PORTAL'),
       variant: BadgeVariant.doctorPortal,
       backgroundColor: Color(0xFFF0FDF4),
       textColor: AppColors.emeraldSuccess,
@@ -50,8 +51,8 @@ class ArogyavaniBadge extends StatelessWidget {
   }
 
   factory ArogyavaniBadge.patient() {
-    return const ArogyavaniBadge(
-      label: 'PATIENT',
+    return ArogyavaniBadge(
+      label: tr('PATIENT'),
       variant: BadgeVariant.patientPortal,
       backgroundColor: Color(0xFFEFF6FF),
       textColor: AppColors.medicalBlue,
@@ -60,8 +61,8 @@ class ArogyavaniBadge extends StatelessWidget {
   }
 
   factory ArogyavaniBadge.doctor() {
-    return const ArogyavaniBadge(
-      label: 'DOCTOR',
+    return ArogyavaniBadge(
+      label: tr('DOCTOR'),
       variant: BadgeVariant.doctorPortal,
       backgroundColor: Color(0xFFF0FDF4),
       textColor: AppColors.emeraldSuccess,
@@ -70,8 +71,8 @@ class ArogyavaniBadge extends StatelessWidget {
   }
 
   factory ArogyavaniBadge.opdLive() {
-    return const ArogyavaniBadge(
-      label: 'OPD Live',
+    return ArogyavaniBadge(
+      label: tr('OPD Live'),
       variant: BadgeVariant.opdLive,
       backgroundColor: Color(0xFFECFDF5),
       textColor: AppColors.emeraldSuccess,
@@ -81,8 +82,8 @@ class ArogyavaniBadge extends StatelessWidget {
   }
 
   factory ArogyavaniBadge.soapReady() {
-    return const ArogyavaniBadge(
-      label: 'SOAP Ready',
+    return ArogyavaniBadge(
+      label: tr('SOAP Ready'),
       variant: BadgeVariant.soapReady,
       backgroundColor: Color(0xFF166534),
       textColor: AppColors.textWhite,
@@ -91,8 +92,8 @@ class ArogyavaniBadge extends StatelessWidget {
   }
 
   factory ArogyavaniBadge.soapAi() {
-    return const ArogyavaniBadge(
-      label: 'SOAP AI',
+    return ArogyavaniBadge(
+      label: tr('SOAP AI'),
       variant: BadgeVariant.standard,
       backgroundColor: Color(0xFFEFF6FF),
       textColor: AppColors.medicalBlue,
@@ -101,8 +102,8 @@ class ArogyavaniBadge extends StatelessWidget {
   }
 
   factory ArogyavaniBadge.abhaReady() {
-    return const ArogyavaniBadge(
-      label: 'ABHA Ready',
+    return ArogyavaniBadge(
+      label: tr('ABHA Ready'),
       variant: BadgeVariant.abhaReady,
       backgroundColor: Color(0xFFF0F9FF),
       textColor: Color(0xFF0369A1),

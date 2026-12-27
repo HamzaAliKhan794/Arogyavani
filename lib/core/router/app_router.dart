@@ -120,17 +120,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           location.startsWith('/patient/') ||
           location.startsWith('/settings');
 
-      // Authentication entry screens that logged-in users shouldn't access
-      final isAuthRoute = location == AppRoutes.phoneAuth;
+      final isProtectedDoctor = location == AppRoutes.doctorDashboard ||
+          location.startsWith('/doctor/');
 
-      if (!isAuth && isProtectedPatient) {
-        return AppRoutes.phoneAuth;
+      if (!isAuth && isProtectedDoctor) {
+        return AppRoutes.doctorPortal;
       }
 
-      if (isAuth && isAuthRoute) {
+      if (!isAuth && isProtectedPatient) {
         return authState.role == UserRole.doctor
-            ? AppRoutes.doctorDashboard
-            : AppRoutes.patientDashboard;
+            ? AppRoutes.doctorPortal
+            : AppRoutes.phoneAuth;
       }
 
       return null;

@@ -4,6 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../models/medical_record_model.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class PrescriptionCard extends StatelessWidget {
   final PrescriptionRecord prescription;
   final VoidCallback? onViewDetails;
@@ -225,7 +226,7 @@ class PrescriptionCard extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: onViewDetails,
                   icon: const Icon(Icons.description_outlined, size: 14),
-                  label: const Text('View Full Rx Slip', style: TextStyle(fontSize: 12)),
+                  label: Text(tr('View Full Rx Slip'), style: TextStyle(fontSize: 12)),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     minimumSize: const Size(0, 36),
@@ -237,7 +238,7 @@ class PrescriptionCard extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: onSetReminder,
                 icon: const Icon(Icons.alarm_add_rounded, size: 14),
-                label: const Text('Set Reminder', style: TextStyle(fontSize: 12)),
+                label: Text(tr('Set Reminder'), style: TextStyle(fontSize: 12)),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   minimumSize: const Size(0, 36),

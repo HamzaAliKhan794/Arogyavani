@@ -13,10 +13,12 @@ import '../../../core/widgets/phone_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/security_lock_footer.dart';
 import '../../../core/widgets/step_dots_indicator.dart';
+import '../../profile/providers/profile_provider.dart';
 import '../data/fake_auth_remote_data_source.dart';
 import '../models/user_role.dart';
 import '../providers/auth_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class PhoneAuthScreen extends ConsumerStatefulWidget {
   final bool isSignUp;
 
@@ -30,15 +32,17 @@ class PhoneAuthScreen extends ConsumerStatefulWidget {
 }
 
 class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
+  late final TextEditingController _nameController;
   late final TextEditingController _phoneController;
   late bool _isSignUp;
+  String? _nameError;
 
   @override
   void initState() {
     super.initState();
     _isSignUp = widget.isSignUp;
-    // Pre-populate realistic test number from MediAssist screenshot: 9955739705
-    _phoneController = TextEditingController(text: '9955739705');
+    _nameController = TextEditingController();
+    _phoneController = TextEditingController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref.read(authProvider.notifier).clearError();
@@ -48,6 +52,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
 
   @override
   void dispose() {
+    _nameController.dispose();
     _phoneController.dispose();
     super.dispose();
   }
@@ -55,6 +60,16 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
   Future<void> _handleGetCode() async {
     final currentLoading = ref.read(authProvider).isLoading;
     if (currentLoading) return; // Prevent duplicate in-flight requests
+
+    if (_isSignUp) {
+      final fullName = _nameController.text.trim();
+      if (fullName.length < 2) {
+        setState(() => _nameError = 'Please enter your full name to create an account.');
+        return;
+      }
+      setState(() => _nameError = null);
+      ref.read(profileProvider.notifier).updatePatientProfile(fullName: fullName);
+    }
 
     final phone = _phoneController.text.trim();
     final success = await ref.read(authProvider.notifier).sendOtp(phone);
@@ -135,7 +150,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
                         if (isMockActive) ...[
                           const SizedBox(height: 20),
                           // Development Notice Banner (strictly displayed when mock auth is active)
-                          const DevModeBanner(
+                          DevModeBanner(
                             message: AppStrings.devModeWarning,
                           ),
                         ] else if (ApiConfig.envShowcaseTestOtp.isNotEmpty) ...[
@@ -166,6 +181,19 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
                           ),
                         ],
                         const SizedBox(height: 24),
+                        if (_isSignUp) ...[
+                          TextField(
+                            controller: _nameController,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: InputDecoration(
+                              labelText: tr('Full Name'),
+                              hintText: tr('Enter your full name'),
+                              prefixIcon: const Icon(Icons.person_outline_rounded),
+                              errorText: _nameError,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                         // Phone input
                         PhoneTextField(
                           controller: _phoneController,

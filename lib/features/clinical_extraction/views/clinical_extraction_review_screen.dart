@@ -8,6 +8,7 @@ import 'package:arogyavani/core/widgets/arogyavani_badge.dart';
 import '../models/clinical_extraction_model.dart';
 import '../providers/clinical_extraction_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 /// Patient screen for reviewing, editing, and explicitly confirming
 /// AI-extracted clinical information from voice recordings.
 class ClinicalExtractionReviewScreen extends ConsumerStatefulWidget {
@@ -69,7 +70,7 @@ class _ClinicalExtractionReviewScreenState
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
-        title: const Text('Clinical Extraction Review'),
+        title: Text(tr('Clinical Extraction Review')),
         backgroundColor: Colors.white,
         foregroundColor: AppColors.textPrimary,
         elevation: 0.5,
@@ -128,7 +129,7 @@ class _ClinicalExtractionReviewScreenState
           children: [
             const Icon(Icons.error_outline_rounded, size: 48, color: AppColors.coralError),
             const SizedBox(height: 16),
-            Text('Unable to Load Extraction', style: AppStyles.heading2),
+            Text(tr('Unable to Load Extraction'), style: AppStyles.heading2),
             const SizedBox(height: 8),
             Text(
               message,
@@ -139,7 +140,7 @@ class _ClinicalExtractionReviewScreenState
             ElevatedButton.icon(
               onPressed: _initializeData,
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Retry'),
+              label: Text(tr('Retry')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.medicalBlue,
                 foregroundColor: Colors.white,
@@ -264,7 +265,7 @@ class _ClinicalExtractionReviewScreenState
 
           // Symptoms Section
           _buildCategorySection<SymptomEntry>(
-            title: 'Reported Symptoms',
+            title: tr('Reported Symptoms'),
             icon: Icons.sick_outlined,
             items: data.symptoms,
             canEdit: canEdit,
@@ -281,7 +282,7 @@ class _ClinicalExtractionReviewScreenState
 
           // Past Medical History Section
           _buildCategorySection<PastConditionEntry>(
-            title: 'Past Medical History',
+            title: tr('Past Medical History'),
             icon: Icons.history_edu_rounded,
             items: data.pastMedicalHistory,
             canEdit: canEdit,
@@ -298,7 +299,7 @@ class _ClinicalExtractionReviewScreenState
 
           // Current Medications Section
           _buildCategorySection<MedicationEntry>(
-            title: 'Current Medications',
+            title: tr('Current Medications'),
             icon: Icons.medication_outlined,
             items: data.currentMedications,
             canEdit: canEdit,
@@ -315,7 +316,7 @@ class _ClinicalExtractionReviewScreenState
 
           // Known Allergies Section
           _buildCategorySection<AllergyEntry>(
-            title: 'Known Allergies',
+            title: tr('Known Allergies'),
             icon: Icons.warning_amber_rounded,
             items: data.knownAllergies,
             canEdit: canEdit,
@@ -332,7 +333,7 @@ class _ClinicalExtractionReviewScreenState
 
           // Previous Surgeries Section
           _buildCategorySection<SurgeryEntry>(
-            title: 'Previous Surgeries',
+            title: tr('Previous Surgeries'),
             icon: Icons.local_hospital_outlined,
             items: data.previousSurgeries,
             canEdit: canEdit,
@@ -349,7 +350,7 @@ class _ClinicalExtractionReviewScreenState
 
           // Family History Section
           _buildCategorySection<FamilyHistoryEntry>(
-            title: 'Family Medical History',
+            title: tr('Family Medical History'),
             icon: Icons.groups_outlined,
             items: data.familyMedicalHistory,
             canEdit: canEdit,
@@ -366,7 +367,7 @@ class _ClinicalExtractionReviewScreenState
 
           // Lifestyle Section
           _buildCategorySection<LifestyleEntry>(
-            title: 'Lifestyle Factors',
+            title: tr('Lifestyle Factors'),
             icon: Icons.accessibility_new_rounded,
             items: data.relevantLifestyle,
             canEdit: canEdit,
@@ -556,7 +557,7 @@ class _ClinicalExtractionReviewScreenState
                 children: [
                   const Icon(Icons.priority_high_rounded, color: AppColors.medicalBlue, size: 20),
                   const SizedBox(width: 8),
-                  Text('Chief Complaint', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                  Text(tr('Chief Complaint'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                 ],
               ),
               if (canEdit)
@@ -630,7 +631,7 @@ class _ClinicalExtractionReviewScreenState
                   TextButton.icon(
                     onPressed: onAdd,
                     icon: const Icon(Icons.add, size: 16),
-                    label: const Text('Add'),
+                    label: Text(tr('Add')),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.medicalBlue,
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -996,7 +997,7 @@ class _ClinicalExtractionReviewScreenState
             maxLines: 3,
             onChanged: (val) => notifier.updatePatientNotes(val),
             decoration: InputDecoration(
-              hintText: 'Enter commentary or clarifications here...',
+              hintText: tr('Enter commentary or clarifications here...'),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: const BorderSide(color: AppColors.borderSubtle),
@@ -1027,8 +1028,8 @@ class _ClinicalExtractionReviewScreenState
                   final ok = await notifier.saveDraft();
                   if (mounted && ok) {
                     messenger.showSnackBar(
-                      const SnackBar(
-                        content: Text('Draft changes saved successfully.'),
+                      SnackBar(
+                        content: Text(tr('Draft changes saved successfully.')),
                         backgroundColor: Color(0xFF166534),
                       ),
                     );
@@ -1088,10 +1089,10 @@ class _ClinicalExtractionReviewScreenState
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Row(
-          children: const [
+          children: [
             Icon(Icons.verified_outlined, color: AppColors.medicalBlue),
             SizedBox(width: 8),
-            Text('Confirm Clinical Intake'),
+            Text(tr('Confirm Clinical Intake')),
           ],
         ),
         content: Column(
@@ -1114,7 +1115,7 @@ class _ClinicalExtractionReviewScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Review More'),
+            child: Text(tr('Review More')),
           ),
           FilledButton(
             onPressed: () async {
@@ -1133,7 +1134,7 @@ class _ClinicalExtractionReviewScreenState
               }
             },
             style: FilledButton.styleFrom(backgroundColor: AppColors.medicalBlue),
-            child: const Text('Confirm & Record'),
+            child: Text(tr('Confirm & Record')),
           ),
         ],
       ),
@@ -1151,22 +1152,22 @@ class _ClinicalExtractionReviewScreenState
     showDialog(
       context: context,
       builder: (dCtx) => AlertDialog(
-        title: const Text('Edit Chief Complaint'),
+        title: Text(tr('Edit Chief Complaint')),
         content: TextField(
           controller: controller,
           maxLines: 2,
-          decoration: const InputDecoration(
-            hintText: 'e.g. Fever and dry cough for 3 days',
+          decoration: InputDecoration(
+            hintText: tr('e.g. Fever and dry cough for 3 days'),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dCtx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () {
               notifier.updateChiefComplaint(controller.text.trim());
               Navigator.pop(dCtx);
             },
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1195,29 +1196,29 @@ class _ClinicalExtractionReviewScreenState
             children: [
               TextField(
                 controller: symptomCtrl,
-                decoration: const InputDecoration(labelText: 'Symptom *'),
+                decoration: InputDecoration(labelText: tr('Symptom *')),
               ),
               TextField(
                 controller: severityCtrl,
-                decoration: const InputDecoration(labelText: 'Severity (e.g. Mild, Moderate)'),
+                decoration: InputDecoration(labelText: tr('Severity (e.g. Mild, Moderate)')),
               ),
               TextField(
                 controller: onsetCtrl,
-                decoration: const InputDecoration(labelText: 'Onset (e.g. 2 days ago)'),
+                decoration: InputDecoration(labelText: tr('Onset (e.g. 2 days ago)')),
               ),
               TextField(
                 controller: durationCtrl,
-                decoration: const InputDecoration(labelText: 'Duration (e.g. Ongoing)'),
+                decoration: InputDecoration(labelText: tr('Duration (e.g. Ongoing)')),
               ),
               TextField(
                 controller: notesCtrl,
-                decoration: const InputDecoration(labelText: 'Notes'),
+                decoration: InputDecoration(labelText: tr('Notes')),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dCtx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () {
               final text = symptomCtrl.text.trim();
@@ -1236,7 +1237,7 @@ class _ClinicalExtractionReviewScreenState
               }
               Navigator.pop(dCtx);
             },
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1263,21 +1264,21 @@ class _ClinicalExtractionReviewScreenState
             children: [
               TextField(
                 controller: condCtrl,
-                decoration: const InputDecoration(labelText: 'Condition *'),
+                decoration: InputDecoration(labelText: tr('Condition *')),
               ),
               TextField(
                 controller: onsetCtrl,
-                decoration: const InputDecoration(labelText: 'Onset or Year (e.g. 2018)'),
+                decoration: InputDecoration(labelText: tr('Onset or Year (e.g. 2018)')),
               ),
               TextField(
                 controller: notesCtrl,
-                decoration: const InputDecoration(labelText: 'Notes'),
+                decoration: InputDecoration(labelText: tr('Notes')),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dCtx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () {
               final text = condCtrl.text.trim();
@@ -1294,7 +1295,7 @@ class _ClinicalExtractionReviewScreenState
               }
               Navigator.pop(dCtx);
             },
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1322,25 +1323,25 @@ class _ClinicalExtractionReviewScreenState
             children: [
               TextField(
                 controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Medication Name *'),
+                decoration: InputDecoration(labelText: tr('Medication Name *')),
               ),
               TextField(
                 controller: dosageCtrl,
-                decoration: const InputDecoration(labelText: 'Dosage (e.g. 500mg)'),
+                decoration: InputDecoration(labelText: tr('Dosage (e.g. 500mg)')),
               ),
               TextField(
                 controller: freqCtrl,
-                decoration: const InputDecoration(labelText: 'Frequency (e.g. Twice daily)'),
+                decoration: InputDecoration(labelText: tr('Frequency (e.g. Twice daily)')),
               ),
               TextField(
                 controller: purposeCtrl,
-                decoration: const InputDecoration(labelText: 'Purpose (e.g. Blood pressure)'),
+                decoration: InputDecoration(labelText: tr('Purpose (e.g. Blood pressure)')),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dCtx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () {
               final text = nameCtrl.text.trim();
@@ -1358,7 +1359,7 @@ class _ClinicalExtractionReviewScreenState
               }
               Navigator.pop(dCtx);
             },
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1385,21 +1386,21 @@ class _ClinicalExtractionReviewScreenState
             children: [
               TextField(
                 controller: allergenCtrl,
-                decoration: const InputDecoration(labelText: 'Allergen *'),
+                decoration: InputDecoration(labelText: tr('Allergen *')),
               ),
               TextField(
                 controller: reactionCtrl,
-                decoration: const InputDecoration(labelText: 'Reaction (e.g. Rash, Hives)'),
+                decoration: InputDecoration(labelText: tr('Reaction (e.g. Rash, Hives)')),
               ),
               TextField(
                 controller: severityCtrl,
-                decoration: const InputDecoration(labelText: 'Severity (e.g. Mild, Severe)'),
+                decoration: InputDecoration(labelText: tr('Severity (e.g. Mild, Severe)')),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dCtx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () {
               final text = allergenCtrl.text.trim();
@@ -1416,7 +1417,7 @@ class _ClinicalExtractionReviewScreenState
               }
               Navigator.pop(dCtx);
             },
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1443,21 +1444,21 @@ class _ClinicalExtractionReviewScreenState
             children: [
               TextField(
                 controller: procCtrl,
-                decoration: const InputDecoration(labelText: 'Procedure *'),
+                decoration: InputDecoration(labelText: tr('Procedure *')),
               ),
               TextField(
                 controller: dateCtrl,
-                decoration: const InputDecoration(labelText: 'Approximate Date / Year'),
+                decoration: InputDecoration(labelText: tr('Approximate Date / Year')),
               ),
               TextField(
                 controller: notesCtrl,
-                decoration: const InputDecoration(labelText: 'Notes'),
+                decoration: InputDecoration(labelText: tr('Notes')),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dCtx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () {
               final text = procCtrl.text.trim();
@@ -1474,7 +1475,7 @@ class _ClinicalExtractionReviewScreenState
               }
               Navigator.pop(dCtx);
             },
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1501,21 +1502,21 @@ class _ClinicalExtractionReviewScreenState
             children: [
               TextField(
                 controller: relCtrl,
-                decoration: const InputDecoration(labelText: 'Relation * (e.g. Father, Mother)'),
+                decoration: InputDecoration(labelText: tr('Relation * (e.g. Father, Mother)')),
               ),
               TextField(
                 controller: condCtrl,
-                decoration: const InputDecoration(labelText: 'Condition * (e.g. Hypertension)'),
+                decoration: InputDecoration(labelText: tr('Condition * (e.g. Hypertension)')),
               ),
               TextField(
                 controller: notesCtrl,
-                decoration: const InputDecoration(labelText: 'Notes'),
+                decoration: InputDecoration(labelText: tr('Notes')),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dCtx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () {
               final rel = relCtrl.text.trim();
@@ -1533,7 +1534,7 @@ class _ClinicalExtractionReviewScreenState
               }
               Navigator.pop(dCtx);
             },
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1559,17 +1560,17 @@ class _ClinicalExtractionReviewScreenState
             children: [
               TextField(
                 controller: catCtrl,
-                decoration: const InputDecoration(labelText: 'Category * (e.g. Diet, Smoking)'),
+                decoration: InputDecoration(labelText: tr('Category * (e.g. Diet, Smoking)')),
               ),
               TextField(
                 controller: descCtrl,
-                decoration: const InputDecoration(labelText: 'Description * (e.g. Non-smoker)'),
+                decoration: InputDecoration(labelText: tr('Description * (e.g. Non-smoker)')),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dCtx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () {
               final cat = catCtrl.text.trim();
@@ -1586,7 +1587,7 @@ class _ClinicalExtractionReviewScreenState
               }
               Navigator.pop(dCtx);
             },
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),

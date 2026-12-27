@@ -75,7 +75,7 @@ class PatientDashboardScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             ListTile(
               leading: const Icon(Icons.person_outline_rounded, color: AppColors.medicalBlue),
-              title: Text('View Health Profile & Settings', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+              title: Text(tr('View Health Profile & Settings'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
               trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
               onTap: () {
                 Navigator.pop(sheetContext);
@@ -85,7 +85,7 @@ class PatientDashboardScreen extends ConsumerWidget {
             const Divider(height: 1, color: AppColors.borderSubtle),
             ListTile(
               leading: const Icon(Icons.logout_rounded, color: AppColors.coralError),
-              title: Text('Sign Out', style: AppStyles.bodyMedium.copyWith(color: AppColors.coralError)),
+              title: Text(tr('Sign Out'), style: AppStyles.bodyMedium.copyWith(color: AppColors.coralError)),
               onTap: () {
                 Navigator.pop(sheetContext);
                 LogoutConfirmationDialog.show(

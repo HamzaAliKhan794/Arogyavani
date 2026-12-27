@@ -8,6 +8,7 @@ import '../models/medical_record_model.dart';
 import '../providers/medical_records_provider.dart';
 import '../widgets/opd_visit_card.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class OpdVisitsScreen extends ConsumerStatefulWidget {
   const OpdVisitsScreen({super.key});
 
@@ -38,7 +39,7 @@ class _OpdVisitsScreenState extends ConsumerState<OpdVisitsScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('OPD Visits History', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('OPD Visits History'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               '${visits.length} Recorded Hospital Consultations',
               style: AppStyles.bodySmall.copyWith(

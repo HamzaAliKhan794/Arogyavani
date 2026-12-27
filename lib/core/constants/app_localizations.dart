@@ -1,10 +1,19 @@
-/// Runtime localization helper supporting 10 Indian languages across core screens.
+import 'app_translations_map.dart';
+
+/// Global runtime translator backed by the 9-Indian-language static dictionary.
+/// Brand name 'MediAssist' and unknown dynamic strings pass through unchanged.
+String tr(String english) => AppLocalizations.tr(english);
+
+/// Runtime localization helper supporting 10 Indian languages across the entire app.
 class AppLocalizations {
   final String language;
 
   const AppLocalizations([this.language = 'English']);
 
-  String get _code {
+  /// Currently selected language code synced from `profileProvider` in `main.dart`.
+  static String activeCode = 'en';
+
+  static String codeFor(String language) {
     final l = language.toLowerCase();
     if (l.contains('hindi') || l == 'hi') return 'hi';
     if (l.contains('kannada') || l == 'kn') return 'kn';
@@ -17,6 +26,17 @@ class AppLocalizations {
     if (l.contains('punjabi') || l == 'pa') return 'pa';
     return 'en';
   }
+
+  static void setActiveLanguage(String language) {
+    activeCode = codeFor(language);
+  }
+
+  static String tr(String english) {
+    if (activeCode == 'en') return english;
+    return kAppTranslationsByLang[activeCode]?[english] ?? english;
+  }
+
+  String get _code => codeFor(language);
 
   /// BCP-47 speech recognition code for Web Speech API.
   static String speechCodeFor(String language) {
@@ -340,6 +360,195 @@ class AppLocalizations {
         'ta': 'தற்போதைய உடல்நிலை வரலாறு (HPI):', 'mr': 'सध्याच्या आजाराचा इतिहास (HPI):',
         'bn': 'বর্তমান অসুস্থতার ইতিহাস (HPI):', 'gu': 'વર્તમાન બીમારીનો ઇતિહાસ (HPI):',
         'ml': 'നിലവിലെ രോഗചരിത്രം (HPI):', 'pa': 'ਮੌਜੂਦਾ ਬਿਮਾਰੀ ਦਾ ਇਤਿਹਾਸ (HPI):',
+      });
+
+  String get patientAccountTitle => _t({
+        'en': 'Patient Account', 'hi': 'मरीज़ खाता',
+        'kn': 'ರೋಗಿಯ ಖಾತೆ', 'te': 'రోగి ఖాతా',
+        'ta': 'நோயாளி கணக்கு', 'mr': 'रुग्ण खाते',
+        'bn': 'রোগীর অ্যাকাউন্ট', 'gu': 'દર્દીનું ખાતું',
+        'ml': 'രോഗിയുടെ അക്കൗണ്ട്', 'pa': 'ਮਰੀਜ਼ ਖਾਤਾ',
+      });
+
+  String get signInTitle => _t({
+        'en': 'Sign In', 'hi': 'साइन इन करें',
+        'kn': 'ಸೈನ್ ಇನ್', 'te': 'సైన్ ఇన్',
+        'ta': 'உள்நுழைக', 'mr': 'साइन इन करा',
+        'bn': 'সাইন ইন', 'gu': 'સાઇન ઇન કરો',
+        'ml': 'സൈൻ ഇൻ', 'pa': 'ਸਾਈਨ ਇਨ ਕਰੋ',
+      });
+
+  String get createAccountTitle => _t({
+        'en': 'Create New Account', 'hi': 'नया खाता बनाएँ',
+        'kn': 'ಹೊಸ ಖಾತೆ ರಚಿಸಿ', 'te': 'కొత్త ఖాతా తెరవండి',
+        'ta': 'புதிய கணக்கை உருவாக்கு', 'mr': 'नवीन खाते तयार करा',
+        'bn': 'নতুন অ্যাকাউন্ট তৈরি করুন', 'gu': 'નવું ખાતું બનાવો',
+        'ml': 'പുതിയ അക്കൗണ്ട് സൃഷ്ടിക്കുക', 'pa': 'ਨਵਾਂ ਖਾਤਾ ਬਣਾਓ',
+      });
+
+  String get privacyConsentTitle => _t({
+        'en': 'Privacy & Consent', 'hi': 'गोपनीयता और सहमति',
+        'kn': 'ಗೌಪ್ಯತೆ ಮತ್ತು ಒಪ್ಪಿಗೆ', 'te': 'గోప్యత & సమ్మతి',
+        'ta': 'தனியுரிமை & ஒப்புதல்', 'mr': 'गोपनीयता आणि संमती',
+        'bn': 'গোপনীয়তা ও সম্মতি', 'gu': 'ગોપનીયતા અને સંમતિ',
+        'ml': 'സ്വകാര്യത & സമ്മതം', 'pa': 'ਪਰਦੇਦਾਰੀ ਅਤੇ ਸਹਿਮਤੀ',
+      });
+
+  String get downloadArchive => _t({
+        'en': 'Download My Health Archive (JSON)', 'hi': 'मेरा स्वास्थ्य डेटा डाउनलोड करें (JSON)',
+        'kn': 'ನನ್ನ ಆರೋಗ್ಯ ಡೇಟಾ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ (JSON)', 'te': 'నా ఆరోగ్య డేటా డౌన్‌లోడ్ చేయండి (JSON)',
+        'ta': 'என் மருத்துவத் தரவைப் பதிவிறக்க (JSON)', 'mr': 'माझा आरोग्य डेटा डाउनलोड करा (JSON)',
+        'bn': 'আমার স্বাস্থ্য ডেটা ডাউনলোড করুন (JSON)', 'gu': 'મારો આરોગ્ય ડેટા ડાઉનલોડ કરો (JSON)',
+        'ml': 'എന്റെ ആരോഗ്യ ഡാറ്റ ഡൗൺലോഡ് ചെയ്യുക (JSON)', 'pa': 'ਮੇਰਾ ਸਿਹਤ ਡੇਟਾ ਡਾਊਨਲੋਡ ਕਰੋ (JSON)',
+      });
+
+  String get revokeAllConsents => _t({
+        'en': 'Revoke All Active Consents', 'hi': 'सभी सक्रिय सहमति रद्द करें',
+        'kn': 'ಎಲ್ಲಾ ಸಕ್ರಿಯ ಒಪ್ಪಿಗೆಗಳನ್ನು ರದ್ದುಗೊಳಿಸಿ', 'te': 'అన్ని సమ్మతులను రద్దు చేయండి',
+        'ta': 'அனைத்து ஒப்புதல்களையும் ரத்து செய்', 'mr': 'सर्व सक्रिय संमती रद्द करा',
+        'bn': 'সব সক্রিয় সম্মতি বাতিল করুন', 'gu': 'બધી સક્રિય સંમતિઓ રદ કરો',
+        'ml': 'എല്ലാ സമ്മതങ്ങളും റദ്ദാക്കുക', 'pa': 'ਸਾਰੀਆਂ ਸਰਗਰਮ ਸਹਿਮਤੀਆਂ ਰੱਦ ਕਰੋ',
+      });
+
+  String get deleteAccountData => _t({
+        'en': 'Delete My Account & Erase All Data', 'hi': 'मेरा खाता और डेटा हटाएँ',
+        'kn': 'ನನ್ನ ಖಾತೆ ಮತ್ತು ಡೇಟಾ ಅಳಿಸಿ', 'te': 'నా ఖాతా & డేటా తొలగించండి',
+        'ta': 'என் கணக்கு & தரவை நீக்கு', 'mr': 'माझे खाते आणि डेटा हटवा',
+        'bn': 'আমার অ্যাকাউন্ট ও ডেটা মুছুন', 'gu': 'મારું ખાતું અને બધો ડેટા કાઢી નાખો',
+        'ml': 'എന്റെ അക്കൗണ്ടും ഡാറ്റയും മായ്ക്കുക', 'pa': 'ਮੇਰਾ ਖਾਤਾ ਅਤੇ ਸਾਰਾ ਡੇਟਾ ਮਿਟਾਓ',
+      });
+
+  String get opdVisitsTitle => _t({
+        'en': 'OPD Visits History', 'hi': 'OPD विज़िट इतिहास',
+        'kn': 'OPD ಭೇಟಿ ಇತಿಹಾಸ', 'te': 'OPD సందర్శనల చరిత్ర',
+        'ta': 'OPD வருகை வரலாறு', 'mr': 'OPD भेटीचा इतिहास',
+        'bn': 'OPD ভিজিট ইতিহাস', 'gu': 'OPD મુલાકાત ઇતિહાસ',
+        'ml': 'OPD സന്ദർശന ചരിത്രം', 'pa': 'OPD ਮੁਲਾਕਾਤ ਇਤਿਹਾਸ',
+      });
+
+  String get docPreviewTitle => _t({
+        'en': 'Document Preview & Category', 'hi': 'दस्तावेज़ पूर्वावलोकन',
+        'kn': 'ದಾಖಲೆ ಮುನ್ನೋಟ', 'te': 'డాక్యుమెంట్ ప్రివ్యూ',
+        'ta': 'ஆவண முன்னோட்டம்', 'mr': 'कागदपत्र पूर्वावलोकन',
+        'bn': 'নথি প্রাকদর্শন', 'gu': 'દસ્તાવેજ પૂર્વાવલોકન',
+        'ml': 'രേഖാ പ്രിവ്യൂ', 'pa': 'ਦਸਤਾਵੇਜ਼ ਝਲਕ',
+      });
+
+  String get scanPatientQrTitle => _t({
+        'en': 'Scan Patient QR Code', 'hi': 'मरीज़ QR कोड स्कैन करें',
+        'kn': 'ರೋಗಿಯ QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ', 'te': 'రోగి QR కోడ్ స్కాన్ చేయండి',
+        'ta': 'நோயாளி QR குறியீட்டை ஸ்கேன் செய்', 'mr': 'रुग्णाचा QR कोड स्कॅन करा',
+        'bn': 'রোগীর QR কোড স্ক্যান করুন', 'gu': 'દર્દીનો QR કોડ સ્કેન કરો',
+        'ml': 'രോഗിയുടെ QR കോഡ് സ്കാൻ ചെയ്യുക', 'pa': 'ਮਰੀਜ਼ ਦਾ QR ਕੋਡ ਸਕੈਨ ਕਰੋ',
+      });
+
+  String get lookupPatientPhoneTitle => _t({
+        'en': 'Lookup Patient by Phone + OTP', 'hi': 'फ़ोन + OTP से मरीज़ खोजें',
+        'kn': 'ಫೋನ್ + OTP ಮೂಲಕ ರೋಗಿ ಹುಡುಕಿ', 'te': 'ఫోన్ + OTP ద్వారా రోగిని వెతకండి',
+        'ta': 'தொலைபேசி + OTP மூலம் நோயாளி தேடு', 'mr': 'फोन + OTP द्वारे रुग्ण शोधा',
+        'bn': 'ফোন + OTP দিয়ে রোগী খুঁজুন', 'gu': 'ફોન + OTP દ્વારા દર્દી શોધો',
+        'ml': 'ഫോൺ + OTP വഴി രോഗിയെ കണ്ടെത്തുക', 'pa': 'ਫ਼ੋਨ + OTP ਨਾਲ ਮਰੀਜ਼ ਲੱਭੋ',
+      });
+
+  String get summariesReviewed => _t({
+        'en': 'Summaries Reviewed', 'hi': 'देखी गई रिपोर्ट',
+        'kn': 'ಪರಿಶೀಲಿಸಿದ ವರದಿಗಳು', 'te': 'సమీక్షించిన నివేదికలు',
+        'ta': 'பார்த்த அறிக்கைகள்', 'mr': 'तपासलेले अहवाल',
+        'bn': 'দেখা রিপোর্ট', 'gu': 'જોયેલા રિપોર્ટ',
+        'ml': 'പരിശോധിച്ച റിപ്പോർട്ടുകൾ', 'pa': 'ਦੇਖੀਆਂ ਰਿਪੋਰਟਾਂ',
+      });
+
+  String get estTimeSaved => _t({
+        'en': 'Est. Time Saved', 'hi': 'बचा हुआ समय',
+        'kn': 'ಉಳಿತಾಯವಾದ ಸಮಯ', 'te': 'ఆదా అయిన సమయం',
+        'ta': 'சேமித்த நேரம்', 'mr': 'वाचलेला वेळ',
+        'bn': 'বাঁচানো সময়', 'gu': 'બચેલો સમય',
+        'ml': 'ലാഭിച്ച സമയം', 'pa': 'ਬਚਿਆ ਸਮਾਂ',
+      });
+
+  String get myHealthProfile => _t({
+        'en': 'My Health Profile', 'hi': 'मेरी स्वास्थ्य प्रोफ़ाइल',
+        'kn': 'ನನ್ನ ಆರೋಗ್ಯ ಪ್ರೊಫೈಲ್', 'te': 'నా ఆరోగ్య ప్రొఫైల్',
+        'ta': 'என் சுகாதார சுயவிவரம்', 'mr': 'माझी आरोग्य प्रोफाइल',
+        'bn': 'আমার স্বাস্থ্য প্রোফাইল', 'gu': 'મારી આરોગ્ય પ્રોફાઇલ',
+        'ml': 'എന്റെ ആരോഗ്യ പ്രൊഫൈൽ', 'pa': 'ਮੇਰੀ ਸਿਹਤ ਪ੍ਰੋਫਾਈਲ',
+      });
+
+  String get bloodGroup => _t({
+        'en': 'Blood Group', 'hi': 'रक्त समूह',
+        'kn': 'ರಕ್ತದ ಗುಂಪು', 'te': 'రక్త గ్రూప్',
+        'ta': 'இரத்த வகை', 'mr': 'रक्तगट',
+        'bn': 'রক্তের গ্রুপ', 'gu': 'બ્લડ ગ્રુપ',
+        'ml': 'രക്തഗ്രൂപ്പ്', 'pa': 'ਬਲੱਡ ਗਰੁੱਪ',
+      });
+
+  String get emergencyContact => _t({
+        'en': 'Emergency Contact', 'hi': 'आपातकालीन संपर्क',
+        'kn': 'ತುರ್ತು ಸಂಪರ್ಕ', 'te': 'అత్యవసర సంప్రదింపు',
+        'ta': 'அவசரத் தொடர்பு', 'mr': 'आपत्कालीन संपर्क',
+        'bn': 'জরুরি যোগাযোগ', 'gu': 'કટોકટી સંપર્ક',
+        'ml': 'അടിയന്തര ബന്ധപ്പെടൽ', 'pa': 'ਐਮਰਜੈਂਸੀ ਸੰਪਰਕ',
+      });
+
+  String get medicalHistory => _t({
+        'en': 'Medical History', 'hi': 'चिकित्सा इतिहास',
+        'kn': 'ವೈದ್ಯಕೀಯ ಇತಿಹಾಸ', 'te': 'వైద్య చరిత్ర',
+        'ta': 'மருத்துவ வரலாறு', 'mr': 'वैद्यकीय इतिहास',
+        'bn': 'চিকিৎসা ইতিহাস', 'gu': 'તબીબી ઇતિહાસ',
+        'ml': 'മെഡിക്കൽ ചരിത്രം', 'pa': 'ਮੈਡੀਕਲ ਇਤਿਹਾਸ',
+      });
+
+  String get addEntry => _t({
+        'en': 'Add Entry', 'hi': 'जोड़ें',
+        'kn': 'ಸೇರಿಸಿ', 'te': 'జోడించండి',
+        'ta': 'சேர்க்கவும்', 'mr': 'नोंद जोडा',
+        'bn': 'যোগ করুন', 'gu': 'ઉમેરો',
+        'ml': 'ചേർക്കുക', 'pa': 'ਸ਼ਾਮਲ ਕਰੋ',
+      });
+
+  String get noMedicalHistory => _t({
+        'en': 'No active medical history recorded on file.',
+        'hi': 'कोई सक्रिय चिकित्सा इतिहास दर्ज नहीं है।',
+        'kn': 'ಯಾವುದೇ ಸಕ್ರಿಯ ವೈದ್ಯಕೀಯ ಇತಿಹಾಸ ದಾಖಲಾಗಿಲ್ಲ.',
+        'te': 'ఎలాంటి వైద్య చరిత్ర నమోదు కాలేదు.',
+        'ta': 'மருத்துவ வரலாறு எதுவும் பதிவு செய்யப்படவில்லை.',
+        'mr': 'कोणताही सक्रिय वैद्यकीय इतिहास नोंदवलेला नाही.',
+        'bn': 'কোনো চিকিৎসা ইতিহাস নথিভুক্ত নেই।',
+        'gu': 'કોઈ સક્રિય તબીબી ઇતિહાસ નોંધાયેલ નથી.',
+        'ml': 'മെഡിക്കൽ ചരിത്രം ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല.',
+        'pa': 'ਕੋਈ ਸਰਗਰਮ ਮੈਡੀਕਲ ਇਤਿਹਾਸ ਦਰਜ ਨਹੀਂ ਹੈ।',
+      });
+
+  String get accountAndPreferences => _t({
+        'en': 'Account & Preferences', 'hi': 'खाता और प्राथमिकताएँ',
+        'kn': 'ಖಾತೆ ಮತ್ತು ಆದ್ಯತೆಗಳು', 'te': 'ఖాతా & ప్రాధాన్యతలు',
+        'ta': 'கணக்கு & விருப்பங்கள்', 'mr': 'खाते आणि प्राधान्यक्रम',
+        'bn': 'অ্যাকাউন্ট ও পছন্দসমূহ', 'gu': 'ખાતું અને પસંદગીઓ',
+        'ml': 'അക്കൗണ്ടും മുൻഗണനകളും', 'pa': 'ਖਾਤਾ ਅਤੇ ਤਰਜੀਹਾਂ',
+      });
+
+  String get editPersonalInfo => _t({
+        'en': 'Edit Personal Information', 'hi': 'व्यक्तिगत जानकारी बदलें',
+        'kn': 'ವೈಯಕ್ತಿಕ ಮಾಹಿತಿ ತಿದ್ದುಪಡಿ', 'te': 'వ్యక్తిగత సమాచారం మార్చండి',
+        'ta': 'தனிப்பட்ட தகவலைத் திருத்து', 'mr': 'वैयक्तिक माहिती बदला',
+        'bn': 'ব্যক্তিগত তথ্য সম্পাদনা করুন', 'gu': 'વ્યક્તિગત માહિતી બદલો',
+        'ml': 'വ്യക്തിഗത വിവരങ്ങൾ തിരുത്തുക', 'pa': 'ਨਿੱਜੀ ਜਾਣਕਾਰੀ ਬਦਲੋ',
+      });
+
+  String get accountSettingsAbha => _t({
+        'en': 'Account Settings & ABHA', 'hi': 'खाता सेटिंग्स और ABHA',
+        'kn': 'ಖಾತೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು & ABHA', 'te': 'ఖాతా సెట్టింగ్‌లు & ABHA',
+        'ta': 'கணக்கு அமைப்புகள் & ABHA', 'mr': 'खाते सेटिंग्ज आणि ABHA',
+        'bn': 'অ্যাকাউন্ট সেটিংস ও ABHA', 'gu': 'ખાતા સેટિંગ્સ અને ABHA',
+        'ml': 'അക്കൗണ്ട് ക്രമീകരണങ്ങൾ & ABHA', 'pa': 'ਖਾਤਾ ਸੈਟਿੰਗਾਂ ਅਤੇ ABHA',
+      });
+
+  String get notificationPrefs => _t({
+        'en': 'Notification Preferences', 'hi': 'सूचना प्राथमिकताएँ',
+        'kn': 'ಅಧಿಸೂಚನೆ ಆದ್ಯತೆಗಳು', 'te': 'నోటిఫికేషన్ ప్రాధాన్యతలు',
+        'ta': 'அறிவிப்பு விருப்பங்கள்', 'mr': 'सूचना प्राधान्यक्रम',
+        'bn': 'বিজ্ঞপ্তি পছন্দসমূহ', 'gu': 'સૂચના પસંદગીઓ',
+        'ml': 'അറിയിപ്പ് മുൻഗണനകൾ', 'pa': 'ਸੂਚਨਾ ਤਰਜੀਹਾਂ',
       });
 
   String greetingFor(String defaultGreeting) {

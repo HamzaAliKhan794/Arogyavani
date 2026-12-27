@@ -72,7 +72,7 @@ class HeroIntakeCard extends StatelessWidget {
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
-                                'AI CLINICAL INTAKE',
+                                tr('AI CLINICAL INTAKE'),
                                 style: AppStyles.badgeText.copyWith(
                                   color: Colors.white,
                                   fontSize: 10,
@@ -94,7 +94,7 @@ class HeroIntakeCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        'SOAP Ready',
+                        tr('SOAP Ready'),
                         style: AppStyles.badgeText.copyWith(
                           color: const Color(0xFF86EFAC),
                           fontSize: 10.5,

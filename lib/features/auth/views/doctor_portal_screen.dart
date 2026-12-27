@@ -16,6 +16,7 @@ import '../../profile/providers/profile_provider.dart';
 import '../models/user_role.dart';
 import '../providers/auth_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class DoctorPortalScreen extends ConsumerStatefulWidget {
   const DoctorPortalScreen({super.key});
 
@@ -44,8 +45,8 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
     final isValidFormat = RegExp(r'^[A-Za-z0-9\-/]{5,}$').hasMatch(license);
     if (!isValidFormat) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid Medical Registration / License ID (min 5 characters, e.g. MCI-12345-DEL).'),
+        SnackBar(
+          content: Text(tr('Please enter a valid Medical Registration / License ID (min 5 characters, e.g. MCI-12345-DEL).')),
           backgroundColor: AppColors.coralError,
         ),
       );
@@ -93,7 +94,7 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
                       padding: EdgeInsets.zero,
                     ),
                     icon: const Icon(Icons.chevron_left_rounded, size: 22),
-                    label: const Text(
+                    label: Text(
                       AppStrings.changeRole,
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                     ),
@@ -149,19 +150,19 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
                       child: TextField(
                         controller: _licenseController,
                         style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           contentPadding: EdgeInsets.zero,
-                          hintText: 'e.g. MCI-12345-DEL',
+                          hintText: tr('e.g. MCI-12345-DEL'),
                           prefixIcon: Icon(Icons.verified_user_outlined, size: 20, color: AppColors.primaryTeal),
                         ),
                       ),
                     ),
                     const SizedBox(height: 22),
                     PrimaryButton(
-                      text: 'Enter Doctor Consultation Hub',
+                      text: tr('Enter Doctor Consultation Hub'),
                       icon: Icons.login_rounded,
                       backgroundColor: AppColors.primaryTeal,
                       isLoading: _isLoading,

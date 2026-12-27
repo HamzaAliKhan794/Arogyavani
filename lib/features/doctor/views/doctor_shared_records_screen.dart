@@ -9,6 +9,7 @@ import '../models/doctor_models.dart';
 import '../providers/doctor_provider.dart';
 import 'doctor_shared_record_detail_screen.dart';
 
+import '../../../core/constants/app_localizations.dart';
 /// Screen displaying active patient clinical records shared with the doctor.
 class DoctorSharedRecordsScreen extends ConsumerStatefulWidget {
   const DoctorSharedRecordsScreen({super.key});
@@ -45,7 +46,7 @@ class _DoctorSharedRecordsScreenState extends ConsumerState<DoctorSharedRecordsS
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Shared Patient Records', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('Shared Patient Records'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Active DPDP Clinic Consultation Grants',
               style: AppStyles.bodySmall.copyWith(
@@ -58,7 +59,7 @@ class _DoctorSharedRecordsScreenState extends ConsumerState<DoctorSharedRecordsS
         ),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: tr('Refresh'),
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () => ref.read(doctorProvider.notifier).loadSharedRecords(),
           ),

@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../providers/profile_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class NotificationPreferencesScreen extends ConsumerWidget {
   const NotificationPreferencesScreen({super.key});
 
@@ -23,7 +24,7 @@ class NotificationPreferencesScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Notification Preferences', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('Notification Preferences'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Manage reminders & OPD queue alerts',
               style: AppStyles.bodySmall.copyWith(
@@ -47,7 +48,7 @@ class NotificationPreferencesScreen extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: const Color(0xFFDBEAFE)),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(Icons.notifications_active_rounded, color: AppColors.medicalBlue, size: 22),
                   SizedBox(width: 12),
@@ -55,8 +56,8 @@ class NotificationPreferencesScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Push Notifications Enabled', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                        Text('Instant alerts will be delivered to this device', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                        Text(tr('Push Notifications Enabled'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                        Text(tr('Instant alerts will be delivered to this device'), style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
                       ],
                     ),
                   ),
@@ -66,11 +67,11 @@ class NotificationPreferencesScreen extends ConsumerWidget {
             const SizedBox(height: 20),
 
             // Clinical Consultation Alerts
-            Text('Consultation & Medical Alerts', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('Consultation & Medical Alerts'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
             _NotificationToggleCard(
-              title: 'OPD Queue Turn Alerts',
-              subtitle: 'Sound an alert when your token is called to the doctor\'s consultation room',
+              title: tr('OPD Queue Turn Alerts'),
+              subtitle: tr('Sound an alert when your token is called to the doctor\'s consultation room'),
               icon: Icons.confirmation_number_outlined,
               value: prefs.queueTurnAlerts,
               onChanged: (val) => notifier.updateNotificationPreferences(queueTurnAlerts: val),
@@ -78,8 +79,8 @@ class NotificationPreferencesScreen extends ConsumerWidget {
             const SizedBox(height: 8),
 
             _NotificationToggleCard(
-              title: 'Pill & Medication Reminders',
-              subtitle: 'Daily scheduled notifications for morning, afternoon and night doses',
+              title: tr('Pill & Medication Reminders'),
+              subtitle: tr('Daily scheduled notifications for morning, afternoon and night doses'),
               icon: Icons.alarm_rounded,
               value: prefs.pillReminders,
               onChanged: (val) => notifier.updateNotificationPreferences(pillReminders: val),
@@ -87,8 +88,8 @@ class NotificationPreferencesScreen extends ConsumerWidget {
             const SizedBox(height: 8),
 
             _NotificationToggleCard(
-              title: 'Lab Report Ready Notifications',
-              subtitle: 'Immediate alert when diagnostic center completes your blood test or scan',
+              title: tr('Lab Report Ready Notifications'),
+              subtitle: tr('Immediate alert when diagnostic center completes your blood test or scan'),
               icon: Icons.biotech_outlined,
               value: prefs.labReportAlerts,
               onChanged: (val) => notifier.updateNotificationPreferences(labReportAlerts: val),
@@ -96,11 +97,11 @@ class NotificationPreferencesScreen extends ConsumerWidget {
             const SizedBox(height: 24),
 
             // External Channels
-            Text('External Alert Channels', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('External Alert Channels'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
             _NotificationToggleCard(
-              title: 'SMS Text Message Alerts',
-              subtitle: 'Critical queue tokens, OTPs and emergency doctor notices sent via SMS',
+              title: tr('SMS Text Message Alerts'),
+              subtitle: tr('Critical queue tokens, OTPs and emergency doctor notices sent via SMS'),
               icon: Icons.sms_outlined,
               value: prefs.smsAlerts,
               onChanged: (val) => notifier.updateNotificationPreferences(smsAlerts: val),
@@ -108,8 +109,8 @@ class NotificationPreferencesScreen extends ConsumerWidget {
             const SizedBox(height: 8),
 
             _NotificationToggleCard(
-              title: 'WhatsApp Consultation Slip',
-              subtitle: 'Receive PDF prescription slips and consultation summaries on WhatsApp',
+              title: tr('WhatsApp Consultation Slip'),
+              subtitle: tr('Receive PDF prescription slips and consultation summaries on WhatsApp'),
               icon: Icons.chat_bubble_outline_rounded,
               value: prefs.whatsappAlerts,
               onChanged: (val) => notifier.updateNotificationPreferences(whatsappAlerts: val),
@@ -117,8 +118,8 @@ class NotificationPreferencesScreen extends ConsumerWidget {
             const SizedBox(height: 8),
 
             _NotificationToggleCard(
-              title: 'Weekly Health Insights Digest',
-              subtitle: 'Email summary of vital trends, upcoming checkups and medicine refills',
+              title: tr('Weekly Health Insights Digest'),
+              subtitle: tr('Email summary of vital trends, upcoming checkups and medicine refills'),
               icon: Icons.email_outlined,
               value: prefs.emailDigest,
               onChanged: (val) => notifier.updateNotificationPreferences(emailDigest: val),

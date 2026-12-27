@@ -11,6 +11,7 @@ import '../../../core/widgets/global_state_views.dart';
 import '../models/voice_recording_model.dart';
 import '../providers/voice_history_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 /// Modal bottom sheet displaying the authenticated patient's voice recordings history,
 /// transcription processing states, draft transcripts, and retry actions.
 class VoiceRecordingHistorySheet extends ConsumerStatefulWidget {
@@ -102,13 +103,13 @@ class _VoiceRecordingHistorySheetState extends ConsumerState<VoiceRecordingHisto
               child: Row(
                 children: [
                   _FilterChip(
-                    label: 'All',
+                    label: tr('All'),
                     isSelected: state.statusFilter == null,
                     onTap: () => notifier.loadRecordings(force: true),
                   ),
                   const SizedBox(width: 8),
                   _FilterChip(
-                    label: 'Completed',
+                    label: tr('Completed'),
                     isSelected: state.statusFilter == TranscriptionStatuses.completed,
                     onTap: () => notifier.loadRecordings(
                       status: TranscriptionStatuses.completed,
@@ -117,7 +118,7 @@ class _VoiceRecordingHistorySheetState extends ConsumerState<VoiceRecordingHisto
                   ),
                   const SizedBox(width: 8),
                   _FilterChip(
-                    label: 'Processing',
+                    label: tr('Processing'),
                     isSelected: state.statusFilter == TranscriptionStatuses.processing,
                     onTap: () => notifier.loadRecordings(
                       status: TranscriptionStatuses.processing,
@@ -126,7 +127,7 @@ class _VoiceRecordingHistorySheetState extends ConsumerState<VoiceRecordingHisto
                   ),
                   const SizedBox(width: 8),
                   _FilterChip(
-                    label: 'Failed',
+                    label: tr('Failed'),
                     isSelected: state.statusFilter == TranscriptionStatuses.failed,
                     onTap: () => notifier.loadRecordings(
                       status: TranscriptionStatuses.failed,
@@ -173,11 +174,11 @@ class _VoiceRecordingHistorySheetState extends ConsumerState<VoiceRecordingHisto
     }
 
     if (state.recordings.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 32),
         child: ArogyavaniEmptyState(
           icon: Icons.mic_none_rounded,
-          title: 'No Voice Recordings',
+          title: tr('No Voice Recordings'),
           description: 'You have not uploaded any voice symptom recordings yet. Record your symptoms anytime using the microphone.',
         ),
       );
@@ -199,8 +200,8 @@ class _VoiceRecordingHistorySheetState extends ConsumerState<VoiceRecordingHisto
                   final ok = await notifier.retryTranscription(rec.id);
                   if (!mounted || !ok) return;
                   ScaffoldMessenger.of(this.context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Transcription retry scheduled successfully.'),
+                    SnackBar(
+                      content: Text(tr('Transcription retry scheduled successfully.')),
                       backgroundColor: AppColors.emeraldSuccess,
                     ),
                   );
@@ -406,7 +407,7 @@ class _VoiceRecordingCard extends StatelessWidget {
                         );
                       },
                       icon: const Icon(Icons.auto_awesome, size: 14, color: AppColors.medicalBlue),
-                      label: const Text('Extract Clinical History'),
+                      label: Text(tr('Extract Clinical History')),
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.medicalBlue,
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -425,7 +426,7 @@ class _VoiceRecordingCard extends StatelessWidget {
                     OutlinedButton.icon(
                       onPressed: onRetry,
                       icon: const Icon(Icons.refresh_rounded, size: 14),
-                      label: const Text('Retry Transcription'),
+                      label: Text(tr('Retry Transcription')),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.coralError,
                         side: const BorderSide(color: AppColors.coralError),
@@ -557,7 +558,7 @@ class _TranscriptDetailModalState extends ConsumerState<_TranscriptDetailModal> 
                   );
                 },
                 icon: const Icon(Icons.auto_awesome, size: 16),
-                label: const Text('Extract Clinical History with AI'),
+                label: Text(tr('Extract Clinical History with AI')),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.medicalBlue,
                   minimumSize: const Size.fromHeight(48),
@@ -571,7 +572,7 @@ class _TranscriptDetailModalState extends ConsumerState<_TranscriptDetailModal> 
                   minimumSize: const Size.fromHeight(44),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Close'),
+                child: Text(tr('Close')),
               ),
             ] else ...[
               FilledButton(
@@ -581,7 +582,7 @@ class _TranscriptDetailModalState extends ConsumerState<_TranscriptDetailModal> 
                   minimumSize: const Size.fromHeight(48),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Close'),
+                child: Text(tr('Close')),
               ),
             ],
           ],

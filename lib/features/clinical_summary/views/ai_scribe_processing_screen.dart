@@ -22,6 +22,7 @@ import '../models/clinical_report_model.dart';
 import '../providers/clinical_report_provider.dart';
 import '../providers/clinical_summary_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 @JS('mediAssistLiveTranscript')
 external JSString? get _getLiveWebTranscript;
 
@@ -360,7 +361,7 @@ class _AiScribeProcessingScreenState extends ConsumerState<AiScribeProcessingScr
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Restart Pipeline',
+            tooltip: tr('Restart Pipeline'),
             onPressed: _isProcessing ? null : _startPipeline,
           ),
           const SizedBox(width: 8),
@@ -476,7 +477,7 @@ class _AiScribeProcessingScreenState extends ConsumerState<AiScribeProcessingScr
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             ),
                             icon: const Icon(Icons.arrow_back_rounded, size: 15),
-                            label: const Text('Back to Intake', style: TextStyle(fontSize: 12)),
+                            label: Text(tr('Back to Intake'), style: TextStyle(fontSize: 12)),
                           ),
                           const SizedBox(width: 8),
                           FilledButton.icon(
@@ -488,7 +489,7 @@ class _AiScribeProcessingScreenState extends ConsumerState<AiScribeProcessingScr
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             ),
                             icon: const Icon(Icons.refresh_rounded, size: 15),
-                            label: const Text('Retry Upload', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                            label: Text(tr('Retry Upload'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                           ),
                         ],
                       ),
@@ -515,7 +516,7 @@ class _AiScribeProcessingScreenState extends ConsumerState<AiScribeProcessingScr
                     children: [
                       _ChecklistStep(
                         stepNumber: 1,
-                        label: 'Audio Upload Received',
+                        label: tr('Audio Upload Received'),
                         isCompleted: _activeStage > 1,
                         isActive: _activeStage == 1 && _errorMessage == null,
                         hasError: _activeStage == 1 && _errorMessage != null,
@@ -523,7 +524,7 @@ class _AiScribeProcessingScreenState extends ConsumerState<AiScribeProcessingScr
                       const SizedBox(height: 16),
                       _ChecklistStep(
                         stepNumber: 2,
-                        label: 'Faster-Whisper Speech-to-Text',
+                        label: tr('Faster-Whisper Speech-to-Text'),
                         isCompleted: _activeStage > 2,
                         isActive: _activeStage == 2 && _errorMessage == null,
                         hasError: _activeStage == 2 && _errorMessage != null,
@@ -531,7 +532,7 @@ class _AiScribeProcessingScreenState extends ConsumerState<AiScribeProcessingScr
                       const SizedBox(height: 16),
                       _ChecklistStep(
                         stepNumber: 3,
-                        label: 'Structuring Chief Complaints & Allergies',
+                        label: tr('Structuring Chief Complaints & Allergies'),
                         isCompleted: _activeStage > 3,
                         isActive: _activeStage == 3 && _errorMessage == null,
                         hasError: _activeStage == 3 && _errorMessage != null,

@@ -9,9 +9,11 @@ import '../../clinical_summary/providers/clinical_report_provider.dart';
 import '../../doctor/models/doctor_models.dart';
 import '../../doctor/providers/doctor_provider.dart';
 import '../../profile/providers/profile_provider.dart';
+import '../models/medical_record_model.dart';
 import '../providers/medical_records_provider.dart';
 import '../widgets/camera_scan_viewfinder.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class DoctorQrScannerScreen extends ConsumerStatefulWidget {
   const DoctorQrScannerScreen({super.key});
 
@@ -72,16 +74,16 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
         doctorState.verificationStatus?.verificationStatus;
     if (vStatus == DoctorVerificationStatuses.suspended) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Redemption blocked: Doctor account is suspended.'),
+        SnackBar(
+          content: Text(tr('Redemption blocked: Doctor account is suspended.')),
           backgroundColor: AppColors.coralError,
         ),
       );
       return;
     } else if (vStatus == DoctorVerificationStatuses.rejected) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Redemption blocked: Doctor council registration was rejected.'),
+        SnackBar(
+          content: Text(tr('Redemption blocked: Doctor council registration was rejected.')),
           backgroundColor: AppColors.coralError,
         ),
       );
@@ -98,25 +100,46 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
 
     // Check against active patient share session PIN/token in local mode
     final activeSession = ref.read(medicalRecordsProvider).activeShareSession;
-    final matchesLocalPin = pin != null &&
-        pin.trim().isNotEmpty &&
-        pin.trim().toUpperCase() == activeSession.accessPin.toUpperCase();
-    final matchesLocalToken = token.contains(activeSession.sessionId) ||
-        token.contains(activeSession.tokenNumber) ||
-        token == 'Token #12';
-
-    ref.read(medicalRecordsProvider.notifier).simulateDoctorAccess(
-          doctorName: doctorName,
-          room: 'OPD Consultation Desk',
-        );
+    final cleanEnteredPin = (pin ?? '').trim().toUpperCase();
+    final cleanActivePin = activeSession.accessPin.trim().toUpperCase();
+    final activeDigits = cleanActivePin.replaceAll('AV-', '');
+    final matchesLocalPin = cleanEnteredPin.isNotEmpty &&
+        (cleanEnteredPin == cleanActivePin || cleanEnteredPin == activeDigits);
+    final matchesLocalToken = token.contains(activeSession.sessionId);
 
     if (matchesLocalPin || matchesLocalToken) {
+      if (activeSession.status == ShareSessionStatus.revoked) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(tr('This access grant has been revoked by the patient.')),
+            backgroundColor: AppColors.coralError,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+        return;
+      }
+      if (activeSession.isExpired) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(tr('Patient QR code has expired (15-min TTL). Please ask patient to generate a new pass.')),
+            backgroundColor: AppColors.coralError,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+        return;
+      }
+      ref.read(medicalRecordsProvider.notifier).simulateDoctorAccess(
+            doctorName: doctorName,
+            room: 'OPD Consultation Desk',
+          );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Patient access pass verified. Showing current clinical record.'),
+        SnackBar(
+          content: Text(tr('Patient access pass verified. Showing current clinical record.')),
           backgroundColor: AppColors.emeraldSuccess,
-          duration: Duration(seconds: 2),
+          duration: const Duration(seconds: 2),
         ),
       );
       _showDecryptedPatientModal(context);
@@ -134,8 +157,8 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
     if (result != null) {
       // Redemption succeeded
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Patient QR code redeemed successfully. 24h consultation session authorized.'),
+        SnackBar(
+          content: Text(tr('Patient QR code redeemed successfully. 24h consultation session authorized.')),
           backgroundColor: AppColors.emeraldSuccess,
           duration: Duration(seconds: 2),
         ),
@@ -190,7 +213,7 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
           children: [
             const Icon(Icons.dialpad_rounded, color: AppColors.medicalBlue),
             const SizedBox(width: 8),
-            Text('Enter Access PIN', style: AppStyles.heading3.copyWith(fontSize: 17)),
+            Text(tr('Enter Access PIN'), style: AppStyles.heading3.copyWith(fontSize: 17)),
           ],
         ),
         content: Column(
@@ -214,9 +237,9 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
               textCapitalization: TextCapitalization.characters,
               autofocus: true,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 2),
-              decoration: const InputDecoration(
-                hintText: 'e.g. 1234 or AV-4892',
-                prefixIcon: Icon(Icons.lock_outline_rounded),
+              decoration: InputDecoration(
+                hintText: 'Enter patient pass PIN (e.g. ${ref.read(medicalRecordsProvider).activeShareSession.accessPin})',
+                prefixIcon: const Icon(Icons.lock_outline_rounded),
               ),
             ),
           ],
@@ -224,24 +247,21 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () {
               final pin = _pinController.text.trim();
               Navigator.pop(context);
-              final upperPin = pin.toUpperCase();
-              final tokenToUse = savedToken ??
-                  ((upperPin == 'AV-4892' || upperPin == '4892')
-                      ? 'Token #12'
-                      : 'valid_qr_token_test_123');
+              final activeSession = ref.read(medicalRecordsProvider).activeShareSession;
+              final tokenToUse = savedToken ?? 'mediassist://session/${activeSession.sessionId}';
               _handleSuccessfulScan(tokenToUse, pinOverride: pin.isNotEmpty ? pin : null);
             },
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.medicalBlue,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: const Text('Verify PIN'),
+            child: Text(tr('Verify PIN')),
           ),
         ],
       ),
@@ -259,7 +279,10 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
           final detail = doctorState.selectedRecordDetail;
           final report = ref.watch(clinicalReportProvider).currentReport;
           final localProfile = ref.watch(profileProvider).effectivePatientProfile;
-          final activeSession = ref.watch(medicalRecordsProvider).activeShareSession;
+          final recordsState = ref.watch(medicalRecordsProvider);
+          final activeSession = recordsState.activeShareSession;
+          final labs = recordsState.labReports;
+          final rxs = recordsState.prescriptions;
 
           final profileMap = detail?.patientProfile;
           final patientName = (profileMap != null ? profileMap['full_name'] as String? : null) ??
@@ -267,6 +290,8 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
           final phone = (profileMap != null ? profileMap['phone_number'] as String? : null) ??
               (localProfile.mobileNumber.isNotEmpty ? localProfile.mobileNumber : 'Not provided');
           final gender = (profileMap != null ? profileMap['gender'] as String? : null) ?? localProfile.gender;
+          final bloodGroup = (profileMap != null ? profileMap['blood_group'] as String? : null) ?? localProfile.bloodGroup;
+          final ageLabel = localProfile.age > 0 ? '${localProfile.age} yrs' : 'Age N/A';
           final tokenLabel = report.tokenNumber != 'Live Voice Intake' ? report.tokenNumber : activeSession.tokenNumber;
 
           return Container(
@@ -322,7 +347,7 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
                             ],
                           ),
                           const SizedBox(height: 2),
-                          Text('$gender, 20 yrs · Registered: $phone', style: AppStyles.bodySmall),
+                          Text('$gender, $ageLabel · Blood: $bloodGroup · Phone: $phone', style: AppStyles.bodySmall),
                         ],
                       ),
                     ),
@@ -358,18 +383,18 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Chief Complaints:', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                        Text(tr('Chief Complaints:'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
                           runSpacing: 6,
                           children: (report.chiefComplaints.isNotEmpty && report.patientSpokenName != 'Live Patient')
                               ? report.chiefComplaints.map((c) => Chip(label: Text(c))).toList()
-                              : const [Chip(label: Text('No complaints recorded yet'))],
+                              : [Chip(label: Text(tr('No complaints recorded yet')))],
                         ),
                         const SizedBox(height: 16),
 
-                        Text('HPI Narrative (Voice Intake):', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                        Text(tr('HPI Narrative (Voice Intake):'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 6),
                         Container(
                           padding: const EdgeInsets.all(12),
@@ -387,7 +412,7 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
                         ),
                         const SizedBox(height: 16),
 
-                        Text('Allergies:', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                        Text(tr('Allergies:'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 6),
                         Container(
                           width: double.infinity,
@@ -404,6 +429,64 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
                             style: AppStyles.bodySmall.copyWith(color: AppColors.textPrimary),
                           ),
                         ),
+                        if (rxs.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Text('Uploaded Prescriptions (${rxs.length}):', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 6),
+                          ...rxs.map(
+                            (rx) => Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0FDF4),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: const Color(0xFFBBF7D0)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('${rx.doctorName} · ${rx.diagnosis}', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                                  if (rx.medications.isNotEmpty)
+                                    Text(
+                                      rx.medications.map((m) => '${m.name} ${m.dosage} (${m.frequency})').join(' • '),
+                                      style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (labs.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Text('Uploaded Lab Reports (${labs.length}):', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 6),
+                          ...labs.map(
+                            (lab) => Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEFF6FF),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: const Color(0xFFBFDBFE)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('${lab.testName} · ${lab.labName}', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                                  if (lab.parameters.isNotEmpty)
+                                    Text(
+                                      lab.parameters.map((p) => '${p.name}: ${p.value} ${p.unit}${p.isAbnormal ? " (Flag)" : ""}').join(' • '),
+                                      style: AppStyles.bodySmall.copyWith(
+                                        color: lab.status == LabReportStatus.attentionNeeded ? AppColors.coralError : AppColors.textSecondary,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -421,7 +504,7 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
                     }
                   },
                   icon: const Icon(Icons.open_in_new_rounded),
-                  label: const Text('Open Full Doctor-Ready Clinical Report'),
+                  label: Text(tr('Open Full Doctor-Ready Clinical Report')),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.medicalBlue,
                     minimumSize: const Size.fromHeight(50),
@@ -474,7 +557,7 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'View Shared Patient Records',
+            tooltip: tr('View Shared Patient Records'),
             icon: const Icon(Icons.folder_shared_outlined, color: Colors.white),
             onPressed: () => context.push(AppRoutes.doctorSharedRecords),
           ),
@@ -530,6 +613,8 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
               CameraScanViewfinder(
                 onCodeScanned: _handleSuccessfulScan,
                 onManualPinTap: _showManualPinDialog,
+                currentPassPayload:
+                    'mediassist://session/${ref.watch(medicalRecordsProvider).activeShareSession.sessionId}?pin=${ref.watch(medicalRecordsProvider).activeShareSession.accessPin}',
               ),
             ],
           ),

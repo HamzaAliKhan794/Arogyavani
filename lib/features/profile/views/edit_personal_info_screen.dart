@@ -8,6 +8,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../providers/profile_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class EditPersonalInfoScreen extends ConsumerStatefulWidget {
   const EditPersonalInfoScreen({super.key});
 
@@ -104,8 +105,8 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
 
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Personal profile information updated successfully!'),
+        SnackBar(
+          content: Text(tr('Personal profile information updated successfully!')),
           backgroundColor: AppColors.primaryTeal,
           duration: Duration(seconds: 2),
         ),
@@ -146,7 +147,7 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Edit Personal Information', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('Edit Personal Information'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Update your verified health details',
               style: AppStyles.bodySmall.copyWith(
@@ -172,8 +173,8 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
                       // Full Name
                       TextFormField(
                         controller: _nameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Full Name (as per Aadhaar / ABHA)',
+                        decoration: InputDecoration(
+                          labelText: tr('Full Name (as per Aadhaar / ABHA)'),
                           prefixIcon: Icon(Icons.badge_outlined),
                         ),
                         validator: (val) {
@@ -187,8 +188,8 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
                       TextFormField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(
-                          labelText: 'Email Address',
+                        decoration: InputDecoration(
+                          labelText: tr('Email Address'),
                           prefixIcon: Icon(Icons.email_outlined),
                         ),
                         validator: (val) {
@@ -205,8 +206,8 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
                           Expanded(
                             child: DropdownButtonFormField<String>(
                               initialValue: _selectedGender,
-                              decoration: const InputDecoration(
-                                labelText: 'Gender',
+                              decoration: InputDecoration(
+                                labelText: tr('Gender'),
                                 prefixIcon: Icon(Icons.wc_rounded),
                               ),
                               items: genders.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
@@ -219,8 +220,8 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
                           Expanded(
                             child: DropdownButtonFormField<String>(
                               initialValue: _selectedBloodGroup,
-                              decoration: const InputDecoration(
-                                labelText: 'Blood Group',
+                              decoration: InputDecoration(
+                                labelText: tr('Blood Group'),
                                 prefixIcon: Icon(Icons.bloodtype_outlined),
                               ),
                               items: bloodGroups.map((b) => DropdownMenuItem(value: b, child: Text(b))).toList(),
@@ -284,8 +285,8 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
                             child: TextFormField(
                               controller: _heightController,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Height (cm)',
+                              decoration: InputDecoration(
+                                labelText: tr('Height (cm)'),
                                 prefixIcon: Icon(Icons.height_rounded),
                               ),
                             ),
@@ -295,8 +296,8 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
                             child: TextFormField(
                               controller: _weightController,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Weight (kg)',
+                              decoration: InputDecoration(
+                                labelText: tr('Weight (kg)'),
                                 prefixIcon: Icon(Icons.monitor_weight_outlined),
                               ),
                             ),
@@ -306,12 +307,12 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
                       const SizedBox(height: 20),
 
                       // Emergency Contact Section
-                      Text('Emergency Contact Details:', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                      Text(tr('Emergency Contact Details:'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 10),
                       TextFormField(
                         controller: _emergencyNameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Contact Name & Relation (e.g. Fatima Khan - Mother)',
+                        decoration: InputDecoration(
+                          labelText: tr('Contact Name & Relation (e.g. Fatima Khan - Mother)'),
                           prefixIcon: Icon(Icons.contact_phone_outlined),
                         ),
                       ),
@@ -319,21 +320,21 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
                       TextFormField(
                         controller: _emergencyPhoneController,
                         keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
-                          labelText: 'Emergency Mobile Number',
+                        decoration: InputDecoration(
+                          labelText: tr('Emergency Mobile Number'),
                           prefixIcon: Icon(Icons.phone_outlined),
                         ),
                       ),
                       const SizedBox(height: 20),
 
                       // Residential Address
-                      Text('Residential Address:', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                      Text(tr('Residential Address:'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 10),
                       TextFormField(
                         controller: _addressController,
                         maxLines: 2,
-                        decoration: const InputDecoration(
-                          labelText: 'Address',
+                        decoration: InputDecoration(
+                          labelText: tr('Address'),
                           prefixIcon: Icon(Icons.home_outlined),
                         ),
                       ),
@@ -359,7 +360,7 @@ class _EditPersonalInfoScreenState extends ConsumerState<EditPersonalInfoScreen>
                 ],
               ),
               child: PrimaryButton(
-                text: 'Save Profile Changes',
+                text: tr('Save Profile Changes'),
                 icon: Icons.check_rounded,
                 onPressed: _handleSave,
               ),

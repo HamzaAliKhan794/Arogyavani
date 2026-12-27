@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../providers/profile_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class PatientAccountSettingsScreen extends ConsumerStatefulWidget {
   const PatientAccountSettingsScreen({super.key});
 
@@ -21,7 +22,7 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Update Mobile Number'),
+        title: Text(tr('Update Mobile Number')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -33,22 +34,22 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
             TextField(
               controller: phoneCtrl,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixText: '+91 ',
-                labelText: 'New Mobile Number',
+                labelText: tr('New Mobile Number'),
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () {
               final raw = phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
               if (raw.length != 10) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Please enter a valid 10-digit mobile number.'),
+                  SnackBar(
+                    content: Text(tr('Please enter a valid 10-digit mobile number.')),
                     backgroundColor: AppColors.coralError,
                   ),
                 );
@@ -67,7 +68,7 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
                 ),
               );
             },
-            child: const Text('Update Number'),
+            child: Text(tr('Update Number')),
           ),
         ],
       ),
@@ -90,7 +91,7 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Account Settings', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('Account Settings'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Security, ABHA & System Preferences',
               style: AppStyles.bodySmall.copyWith(
@@ -107,7 +108,7 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           children: [
             // Registered Phone Section
-            Text('Authentication & Mobile', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('Authentication & Mobile'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(16),
@@ -140,18 +141,18 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
                                 color: AppColors.emeraldBg,
                                 borderRadius: BorderRadius.circular(999),
                               ),
-                              child: const Text('Verified', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.emeraldSuccess)),
+                              child: Text(tr('Verified'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.emeraldSuccess)),
                             ),
                           ],
                         ),
                         const SizedBox(height: 2),
-                        Text('Primary login & consultation token dispatch', style: AppStyles.bodySmall.copyWith(fontSize: 11.5)),
+                        Text(tr('Primary login & consultation token dispatch'), style: AppStyles.bodySmall.copyWith(fontSize: 11.5)),
                       ],
                     ),
                   ),
                   TextButton(
                     onPressed: _showChangePhoneDialog,
-                    child: const Text('Change', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                    child: Text(tr('Change'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),
@@ -159,7 +160,7 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
             const SizedBox(height: 24),
 
             // Government Health Identifiers
-            Text('National Digital Health (ABDM)', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('National Digital Health (ABDM)'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(16),
@@ -203,7 +204,7 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Ayushman Bharat PM-JAY', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                            Text(tr('Ayushman Bharat PM-JAY'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                             Text(
                               pmJayLinked ? 'Linked to ABHA · Up to ₹5L coverage active' : 'Not linked yet',
                               style: AppStyles.bodySmall.copyWith(
@@ -242,7 +243,7 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
             const SizedBox(height: 24),
 
             // Security & App Lock
-            Text('Security & Biometrics', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('Security & Biometrics'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
             Container(
               decoration: BoxDecoration(
@@ -256,16 +257,16 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
                 child: Column(
                   children: [
                     SwitchListTile(
-                      title: const Text('Biometric / Screen Lock', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                      subtitle: const Text('Require fingerprint or Face Unlock to open MediAssist', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                      title: Text(tr('Biometric / Screen Lock'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      subtitle: Text(tr('Require fingerprint or Face Unlock to open MediAssist'), style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
                       value: profileState.biometricLock,
                       activeTrackColor: AppColors.medicalBlue,
                       onChanged: (val) => ref.read(profileProvider.notifier).setSecurityToggles(biometricLock: val),
                     ),
                     const Divider(height: 1, color: AppColors.borderSubtle),
                     SwitchListTile(
-                      title: const Text('Two-Factor Vault Protection', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                      subtitle: const Text('Require OTP before downloading full PDF medical archive', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                      title: Text(tr('Two-Factor Vault Protection'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      subtitle: Text(tr('Require OTP before downloading full PDF medical archive'), style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
                       value: profileState.otpVaultAccess,
                       activeTrackColor: AppColors.medicalBlue,
                       onChanged: (val) => ref.read(profileProvider.notifier).setSecurityToggles(otpVaultAccess: val),
@@ -277,7 +278,7 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
             const SizedBox(height: 24),
 
             // Danger Zone
-            Text('Storage & Data Management', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('Storage & Data Management'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: _cacheSizeMb == 0
@@ -307,21 +308,21 @@ class _PatientAccountSettingsScreenState extends ConsumerState<PatientAccountSet
                 showDialog(
                   context: context,
                   builder: (context) => AlertDialog(
-                    title: const Text('Deactivate Vault'),
-                    content: const Text('This will delete all offline medical records stored on this device. Your government ABHA record remains unaffected.'),
+                    title: Text(tr('Deactivate Vault')),
+                    content: Text(tr('This will delete all offline medical records stored on this device. Your government ABHA record remains unaffected.')),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
                       FilledButton(
                         onPressed: () => Navigator.pop(context),
                         style: FilledButton.styleFrom(backgroundColor: AppColors.coralError),
-                        child: const Text('Confirm Deactivate'),
+                        child: Text(tr('Confirm Deactivate')),
                       ),
                     ],
                   ),
                 );
               },
               icon: const Icon(Icons.delete_outline_rounded, size: 16, color: AppColors.coralError),
-              label: const Text('Deactivate Local Medical Vault', style: TextStyle(color: AppColors.coralError)),
+              label: Text(tr('Deactivate Local Medical Vault'), style: TextStyle(color: AppColors.coralError)),
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: Color(0xFFFECACA)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

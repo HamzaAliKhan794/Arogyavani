@@ -15,6 +15,7 @@ import '../../../core/widgets/step_dots_indicator.dart';
 import '../../../core/widgets/test_otp_banner.dart';
 import '../providers/auth_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class OtpVerificationScreen extends ConsumerStatefulWidget {
   const OtpVerificationScreen({super.key});
 
@@ -90,8 +91,8 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
     if (success && mounted) {
       _startResendTimer();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('A new verification code has been dispatched to your mobile.'),
+        SnackBar(
+          content: Text(tr('A new verification code has been dispatched to your mobile.')),
           duration: Duration(seconds: 2),
         ),
       );

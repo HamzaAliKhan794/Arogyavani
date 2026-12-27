@@ -6,6 +6,7 @@ import '../../../core/constants/app_styles.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../providers/profile_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class DoctorConsultationPreferencesScreen extends ConsumerStatefulWidget {
   const DoctorConsultationPreferencesScreen({super.key});
 
@@ -41,8 +42,8 @@ class _DoctorConsultationPreferencesScreenState extends ConsumerState<DoctorCons
         );
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Doctor consultation terminal preferences saved successfully!'),
+      SnackBar(
+        content: Text(tr('Doctor consultation terminal preferences saved successfully!')),
         backgroundColor: AppColors.primaryTeal,
         duration: Duration(seconds: 2),
       ),
@@ -67,7 +68,7 @@ class _DoctorConsultationPreferencesScreenState extends ConsumerState<DoctorCons
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Consultation Preferences', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('Consultation Preferences'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Workflow, Pacing & SOAP Note Display',
               style: AppStyles.bodySmall.copyWith(
@@ -87,9 +88,9 @@ class _DoctorConsultationPreferencesScreenState extends ConsumerState<DoctorCons
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                 children: [
                   // Consultation Slot Pacing
-                  Text('Consultation Slot Pacing', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                  Text(tr('Consultation Slot Pacing'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                   const SizedBox(height: 6),
-                  Text('Sets the estimated consultation timer for patient queue turn forecasts.', style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+                  Text(tr('Sets the estimated consultation timer for patient queue turn forecasts.'), style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
                   const SizedBox(height: 10),
 
                   Container(
@@ -125,7 +126,7 @@ class _DoctorConsultationPreferencesScreenState extends ConsumerState<DoctorCons
                   const SizedBox(height: 24),
 
                   // Clinical AI SOAP Display
-                  Text('Clinical AI SOAP Display', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                  Text(tr('Clinical AI SOAP Display'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                   const SizedBox(height: 10),
 
                   Container(
@@ -140,24 +141,24 @@ class _DoctorConsultationPreferencesScreenState extends ConsumerState<DoctorCons
                       child: Column(
                         children: [
                           SwitchListTile(
-                            title: const Text('Auto-Expand SOAP Summary', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
-                            subtitle: const Text('Open chief complaints & HPI immediately upon scanning patient QR code', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                            title: Text(tr('Auto-Expand SOAP Summary'), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                            subtitle: Text(tr('Open chief complaints & HPI immediately upon scanning patient QR code'), style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
                             value: _autoExpandSoap,
                             activeTrackColor: AppColors.medicalBlue,
                             onChanged: (val) => setState(() => _autoExpandSoap = val),
                           ),
                           const Divider(height: 1, color: AppColors.borderSubtle),
                           SwitchListTile(
-                            title: const Text('Enable Audio Transcript Playback', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
-                            subtitle: const Text('Permit listening to the patient\'s verbatim spoken voice intake clip', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                            title: Text(tr('Enable Audio Transcript Playback'), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                            subtitle: Text(tr('Permit listening to the patient\'s verbatim spoken voice intake clip'), style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
                             value: _playTranscript,
                             activeTrackColor: AppColors.medicalBlue,
                             onChanged: (val) => setState(() => _playTranscript = val),
                           ),
                           const Divider(height: 1, color: AppColors.borderSubtle),
                           SwitchListTile(
-                            title: const Text('Emergency Triaging Priority', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
-                            subtitle: const Text('Highlight red flags (chest pain, SpO2 drop, severe fever) at top of queue', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                            title: Text(tr('Emergency Triaging Priority'), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                            subtitle: Text(tr('Highlight red flags (chest pain, SpO2 drop, severe fever) at top of queue'), style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
                             value: _notifyEmergency,
                             activeTrackColor: AppColors.medicalBlue,
                             onChanged: (val) => setState(() => _notifyEmergency = val),
@@ -186,7 +187,7 @@ class _DoctorConsultationPreferencesScreenState extends ConsumerState<DoctorCons
                 ],
               ),
               child: PrimaryButton(
-                text: 'Save Consultation Preferences',
+                text: tr('Save Consultation Preferences'),
                 icon: Icons.check_rounded,
                 onPressed: _handleSave,
               ),

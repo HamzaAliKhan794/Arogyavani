@@ -6,6 +6,7 @@ import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
 import '../providers/profile_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class DoctorAccountSettingsScreen extends ConsumerWidget {
   const DoctorAccountSettingsScreen({super.key});
 
@@ -29,7 +30,7 @@ class DoctorAccountSettingsScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Doctor Account Settings', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('Doctor Account Settings'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Hospital Credentials & Clinic Configuration',
               style: AppStyles.bodySmall.copyWith(
@@ -46,7 +47,7 @@ class DoctorAccountSettingsScreen extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           children: [
             // Medical Council Registration Card
-            Text('Medical Council Registration', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('Medical Council Registration'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(16),
@@ -92,7 +93,7 @@ class DoctorAccountSettingsScreen extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Digital Signature Token:', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w600)),
+                      Text(tr('Digital Signature Token:'), style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w600)),
                       Text(
                         d.registrationNumber.isNotEmpty ? 'Pending DSC Setup' : 'Not Connected',
                         style: TextStyle(
@@ -109,7 +110,7 @@ class DoctorAccountSettingsScreen extends ConsumerWidget {
             const SizedBox(height: 24),
 
             // Hospital Affiliation & Room
-            Text('Current OPD Clinic Affiliation', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('Current OPD Clinic Affiliation'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(16),
@@ -131,11 +132,11 @@ class DoctorAccountSettingsScreen extends ConsumerWidget {
                   OutlinedButton.icon(
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Room assignment request sent to Hospital Administration.')),
+                        SnackBar(content: Text(tr('Room assignment request sent to Hospital Administration.'))),
                       );
                     },
                     icon: const Icon(Icons.edit_location_alt_outlined, size: 16),
-                    label: const Text('Request Desk Change'),
+                    label: Text(tr('Request Desk Change')),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.medicalBlue,
                       side: const BorderSide(color: AppColors.borderSubtle),
@@ -148,7 +149,7 @@ class DoctorAccountSettingsScreen extends ConsumerWidget {
             const SizedBox(height: 24),
 
             // Prescription Pad Header Configuration
-            Text('Prescription Letterhead Branding', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('Prescription Letterhead Branding'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(16),
@@ -161,7 +162,7 @@ class DoctorAccountSettingsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Official Doctor Header Preview:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
+                  Text(tr('Official Doctor Header Preview:'), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
                   const SizedBox(height: 8),
                   Container(
                     width: double.infinity,

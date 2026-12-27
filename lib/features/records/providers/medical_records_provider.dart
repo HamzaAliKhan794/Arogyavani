@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -808,9 +809,11 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
     final cur = state.activeShareSession;
     final total = duration ?? cur.totalDuration;
     final expires = DateTime.now().add(total);
+    final newPin = 'AV-${1000 + Random().nextInt(9000)}';
 
     state = state.copyWith(
       activeShareSession: cur.copyWith(
+        accessPin: newPin,
         shareSoapSummary: shareSoapSummary ?? cur.shareSoapSummary,
         shareChiefComplaints: shareChiefComplaints ?? cur.shareChiefComplaints,
         shareRecentVisits: shareRecentVisits ?? cur.shareRecentVisits,
@@ -854,15 +857,24 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
 
   /// Simulate a doctor scanning the QR code and accessing the report
   void simulateDoctorAccess({
-    String doctorName = 'Dr. Rajesh Sharma, MD',
-    String room = 'OPD Consultation Room 4',
+    String doctorName = 'Attending OPD Doctor',
+    String room = 'OPD Consultation Desk',
   }) {
     final cur = state.activeShareSession;
+    final scopes = <String>[];
+    if (cur.shareSoapSummary) scopes.add('SOAP Summary');
+    if (cur.shareChiefComplaints) scopes.add('Chief Complaints');
+    if (cur.shareRecentVisits) scopes.add('OPD Visits');
+    if (cur.shareLabReports) scopes.add('Lab Reports');
+    if (cur.sharePrescriptions) scopes.add('Prescriptions');
+    if (cur.shareUploadedDocuments) scopes.add('Uploaded Documents');
+    final scopeSummary = scopes.isEmpty ? 'No clinical sections' : scopes.join(', ');
+
     final newLog = AccessLogEntry(
       doctorName: doctorName,
       departmentOrRoom: room,
       accessedAt: DateTime.now(),
-      action: 'Unlocked SOAP Intake Summary, Vitals & Recent Records',
+      action: 'Unlocked: $scopeSummary',
     );
 
     state = state.copyWith(
@@ -875,11 +887,12 @@ class MedicalRecordsNotifier extends Notifier<MedicalRecordsState> {
 
   // --- Initial Mock Data Factories ---
   static DoctorShareSession _createDefaultShareSession() {
+    final pinNum = 1000 + Random().nextInt(9000);
     return DoctorShareSession(
-      sessionId: 'SES-9955-4892',
+      sessionId: 'SES-${DateTime.now().millisecondsSinceEpoch % 10000}-$pinNum',
       tokenNumber: 'Live Pass',
       patientName: 'Patient',
-      accessPin: 'AV-4892',
+      accessPin: 'AV-$pinNum',
       createdAt: DateTime.now(),
       expiresAt: DateTime.now().add(const Duration(minutes: 15)),
       status: ShareSessionStatus.active,

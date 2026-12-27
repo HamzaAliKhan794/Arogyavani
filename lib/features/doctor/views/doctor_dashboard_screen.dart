@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_config.dart';
@@ -15,6 +16,8 @@ import '../../../core/widgets/arogyavani_card.dart';
 import '../../../core/widgets/global_state_views.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../clinical_summary/providers/clinical_report_provider.dart';
+import '../../profile/providers/profile_provider.dart';
+import '../../records/providers/medical_records_provider.dart';
 import '../models/doctor_models.dart';
 import '../providers/doctor_provider.dart';
 
@@ -83,7 +86,7 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
               children: [
                 const Icon(Icons.phone_android_rounded, color: AppColors.medicalBlue),
                 const SizedBox(width: 8),
-                Text('Lookup Patient by Phone', style: AppStyles.heading3.copyWith(fontSize: 16)),
+                Text(tr('Lookup Patient by Phone'), style: AppStyles.heading3.copyWith(fontSize: 16)),
               ],
             ),
             content: Column(
@@ -100,9 +103,9 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
                     controller: phoneCtrl,
                     keyboardType: TextInputType.phone,
                     maxLength: 10,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       prefixText: '+91 ',
-                      labelText: 'Patient Mobile Number',
+                      labelText: tr('Patient Mobile Number'),
                       counterText: '',
                     ),
                   ),
@@ -126,8 +129,8 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
                     controller: otpCtrl,
                     keyboardType: TextInputType.number,
                     maxLength: 6,
-                    decoration: const InputDecoration(
-                      labelText: 'Enter 6-Digit OTP',
+                    decoration: InputDecoration(
+                      labelText: tr('Enter 6-Digit OTP'),
                       counterText: '',
                     ),
                   ),
@@ -141,7 +144,7 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
             actions: [
               TextButton(
                 onPressed: isBusy ? null : () => Navigator.pop(dialogCtx),
-                child: const Text('Cancel'),
+                child: Text(tr('Cancel')),
               ),
               FilledButton(
                 onPressed: isBusy
@@ -212,8 +215,8 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
                           Navigator.pop(dialogCtx);
                           if (!mounted) return;
                           ScaffoldMessenger.of(this.context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Patient verified via Phone + OTP. Opening clinical summary.'),
+                            SnackBar(
+                              content: Text(tr('Patient verified via Phone + OTP. Opening clinical summary.')),
                               backgroundColor: AppColors.emeraldSuccess,
                             ),
                           );
@@ -233,6 +236,7 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final doctorState = ref.watch(doctorProvider);
+    final l10n = AppLocalizations(ref.watch(profileProvider).languagePreferences.appLanguage);
     final profile = doctorState.profile;
     final doctorName = profile?.fullName.isNotEmpty == true
         ? profile!.fullName
@@ -260,14 +264,14 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Doctor Profile & Settings',
+            tooltip: tr('Doctor Profile & Settings'),
             icon: const Icon(Icons.account_circle_outlined, color: AppColors.medicalBlue),
             onPressed: () => context.push(AppRoutes.doctorProfile),
           ),
           ArogyavaniBadge.doctorPortal(),
           IconButton(
             icon: const Icon(Icons.logout_rounded),
-            tooltip: 'Sign Out',
+            tooltip: tr('Sign Out'),
             onPressed: () {
               LogoutConfirmationDialog.show(
                 context,
@@ -397,7 +401,7 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
                     child: Column(
                       children: [
                         Text('$_pilotSummariesReviewed', style: AppStyles.heading3.copyWith(color: AppColors.medicalBlue)),
-                        Text('Summaries Reviewed', style: AppStyles.bodySmall.copyWith(fontSize: 11)),
+                        Text(l10n.summariesReviewed, style: AppStyles.bodySmall.copyWith(fontSize: 11)),
                       ],
                     ),
                   ),
@@ -406,7 +410,7 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
                     child: Column(
                       children: [
                         Text('${(_pilotSummariesReviewed * 4.5).round()}m', style: AppStyles.heading3.copyWith(color: AppColors.emeraldSuccess)),
-                        Text('Est. Time Saved', style: AppStyles.bodySmall.copyWith(fontSize: 11)),
+                        Text(l10n.estTimeSaved, style: AppStyles.bodySmall.copyWith(fontSize: 11)),
                       ],
                     ),
                   ),
@@ -414,8 +418,8 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
                   Expanded(
                     child: Column(
                       children: [
-                        Text('< 5s', style: AppStyles.heading3.copyWith(color: const Color(0xFF7C3AED))),
-                        Text('AI Summary SLA', style: AppStyles.bodySmall.copyWith(fontSize: 11)),
+                        Text(tr('< 5s'), style: AppStyles.heading3.copyWith(color: const Color(0xFF7C3AED))),
+                        Text(tr('AI Summary SLA'), style: AppStyles.bodySmall.copyWith(fontSize: 11)),
                       ],
                     ),
                   ),
@@ -442,8 +446,8 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Scan Patient QR Code', style: AppStyles.heading3.copyWith(fontSize: 15)),
-                        Text('Instantly access patient clinical history', style: AppStyles.bodySmall),
+                        Text(l10n.scanPatientQrTitle, style: AppStyles.heading3.copyWith(fontSize: 15)),
+                        Text(tr('Instantly access patient clinical history'), style: AppStyles.bodySmall),
                       ],
                     ),
                   ),
@@ -472,8 +476,8 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Lookup Patient by Phone + OTP', style: AppStyles.heading3.copyWith(fontSize: 15)),
-                        Text('Verify patient consent using mobile number & OTP', style: AppStyles.bodySmall),
+                        Text(l10n.lookupPatientPhoneTitle, style: AppStyles.heading3.copyWith(fontSize: 15)),
+                        Text(tr('Verify patient consent using mobile number & OTP'), style: AppStyles.bodySmall),
                       ],
                     ),
                   ),
@@ -505,7 +509,7 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
                       children: [
                         Row(
                           children: [
-                            Text('Shared Patient Records', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                            Text(tr('Shared Patient Records'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                             const SizedBox(width: 8),
                             if (doctorState.sharedRecords.isNotEmpty)
                               Container(
@@ -525,7 +529,7 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
                               ),
                           ],
                         ),
-                        Text('View active 24h patient clinical grants', style: AppStyles.bodySmall),
+                        Text(tr('View active 24h patient clinical grants'), style: AppStyles.bodySmall),
                       ],
                     ),
                   ),
@@ -536,13 +540,19 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
             const SizedBox(height: 20),
 
             // Live OPD Queue Section
-            Text('Live OPD Queue (Ready for Consultation)', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('Live OPD Queue (Ready for Consultation)'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 12),
             Builder(builder: (context) {
               final report = ref.watch(clinicalReportProvider).currentReport;
-              final isEmptyPlaceholder = report.tokenNumber == 'Live Voice Intake' &&
-                  report.patientSpokenName == 'Live Patient';
-              if (isEmptyPlaceholder) {
+              final records = ref.watch(medicalRecordsProvider);
+              final patientProfile = ref.watch(profileProvider).effectivePatientProfile;
+              final hasVoiceIntake = !(report.tokenNumber == 'Live Voice Intake' &&
+                  report.patientSpokenName == 'Live Patient');
+              final rxCount = records.prescriptions.length;
+              final labCount = records.labReports.length;
+              final hasRecords = rxCount > 0 || labCount > 0 || records.uploadedDocuments.isNotEmpty;
+
+              if (!hasVoiceIntake && !hasRecords) {
                 return ArogyavaniCard(
                   padding: const EdgeInsets.all(18),
                   child: Row(
@@ -556,8 +566,8 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('No patients in queue yet', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
-                            Text('Patients appear here after submitting a voice/text clinical intake.', style: AppStyles.bodySmall),
+                            Text(tr('No patients in queue yet'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                            Text(tr('Patients appear here after submitting a voice/text clinical intake or uploading records.'), style: AppStyles.bodySmall),
                           ],
                         ),
                       ),
@@ -565,15 +575,26 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
                   ),
                 );
               }
-              final queueName = report.patientSpokenName.isNotEmpty
+              final queueName = hasVoiceIntake && report.patientSpokenName.isNotEmpty
                   ? report.patientSpokenName
-                  : 'Patient';
+                  : (patientProfile.fullName.isNotEmpty ? patientProfile.fullName : 'Patient');
               final queueInitial = queueName[0].toUpperCase();
-              final complaintsText = report.chiefComplaints.isNotEmpty
-                  ? report.chiefComplaints.join(', ')
-                  : 'Pending intake review';
+              final summaryBits = <String>[];
+              if (hasVoiceIntake && report.chiefComplaints.isNotEmpty) {
+                summaryBits.add('Symptoms: ${report.chiefComplaints.join(", ")}');
+              }
+              if (rxCount > 0) summaryBits.add('$rxCount Rx');
+              if (labCount > 0) summaryBits.add('$labCount Lab${labCount > 1 ? "s" : ""}');
+              final subtitleLine = summaryBits.isNotEmpty
+                  ? summaryBits.join(' · ')
+                  : 'Records ready for review';
+              final badgeLabel = hasVoiceIntake ? report.tokenNumber : 'Records Uploaded';
+
               return ArogyavaniCard(
-                onTap: () => context.push(AppRoutes.clinicalReport),
+                onTap: () {
+                  _recordPilotSummaryReview();
+                  context.push(AppRoutes.clinicalReport);
+                },
                 child: Row(
                   children: [
                     CircleAvatar(
@@ -585,8 +606,8 @@ class _DoctorDashboardScreenState extends ConsumerState<DoctorDashboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('$queueName (${report.tokenNumber})', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
-                          Text('Symptoms: $complaintsText (SOAP ready)', style: AppStyles.bodySmall),
+                          Text('$queueName ($badgeLabel)', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
+                          Text(subtitleLine, style: AppStyles.bodySmall),
                         ],
                       ),
                     ),

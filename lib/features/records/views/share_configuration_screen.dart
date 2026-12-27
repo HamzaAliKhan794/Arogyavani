@@ -9,6 +9,7 @@ import '../models/patient_share_model.dart';
 import '../providers/medical_records_provider.dart';
 import '../providers/patient_share_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class ShareConfigurationScreen extends ConsumerStatefulWidget {
   const ShareConfigurationScreen({super.key});
 
@@ -51,8 +52,8 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
   Future<void> _handleSaveConfig() async {
     if (!_hasConsent) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please check consent authorization before generating QR pass.'),
+        SnackBar(
+          content: Text(tr('Please check consent authorization before generating QR pass.')),
           backgroundColor: AppColors.coralError,
           duration: Duration(seconds: 3),
         ),
@@ -149,7 +150,7 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Configure Doctor Access', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('Configure Doctor Access'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Select data visible to consulting physician',
               style: AppStyles.bodySmall.copyWith(
@@ -171,12 +172,12 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Section 1: Granular Permissions
-                    Text('Select Health Data to Share:', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                    Text(tr('Select Health Data to Share:'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                     const SizedBox(height: 10),
 
                     _PermissionSwitchCard(
-                      title: 'AI Clinical Voice SOAP Summary',
-                      subtitle: 'Transcribed symptoms, HPI narrative & provisional recommendations',
+                      title: tr('AI Clinical Voice SOAP Summary'),
+                      subtitle: tr('Transcribed symptoms, HPI narrative & provisional recommendations'),
                       icon: Icons.auto_awesome_rounded,
                       value: _shareSoap,
                       onChanged: (val) => setState(() => _shareSoap = val),
@@ -184,8 +185,8 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
                     const SizedBox(height: 8),
 
                     _PermissionSwitchCard(
-                      title: 'Chief Complaints & Known Allergies',
-                      subtitle: 'Critical allergy flags, drug sensitivities & current symptoms',
+                      title: tr('Chief Complaints & Known Allergies'),
+                      subtitle: tr('Critical allergy flags, drug sensitivities & current symptoms'),
                       icon: Icons.shield_outlined,
                       value: _shareComplaints,
                       onChanged: (val) => setState(() => _shareComplaints = val),
@@ -193,8 +194,8 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
                     const SizedBox(height: 8),
 
                     _PermissionSwitchCard(
-                      title: 'Recent OPD Visits (Past 30 Days)',
-                      subtitle: 'Previous hospital visits, diagnosis and consulting doctor notes',
+                      title: tr('Recent OPD Visits (Past 30 Days)'),
+                      subtitle: tr('Previous hospital visits, diagnosis and consulting doctor notes'),
                       icon: Icons.assignment_outlined,
                       value: _shareVisits,
                       onChanged: (val) => setState(() => _shareVisits = val),
@@ -202,8 +203,8 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
                     const SizedBox(height: 8),
 
                     _PermissionSwitchCard(
-                      title: 'Lab & Diagnostic Reports',
-                      subtitle: 'Blood tests, pathology findings, and radiology reports',
+                      title: tr('Lab & Diagnostic Reports'),
+                      subtitle: tr('Blood tests, pathology findings, and radiology reports'),
                       icon: Icons.biotech_outlined,
                       value: _shareLabs,
                       onChanged: (val) => setState(() => _shareLabs = val),
@@ -211,8 +212,8 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
                     const SizedBox(height: 8),
 
                     _PermissionSwitchCard(
-                      title: 'Active Prescriptions & Medications',
-                      subtitle: 'Current dosage schedule, duration and medication history',
+                      title: tr('Active Prescriptions & Medications'),
+                      subtitle: tr('Current dosage schedule, duration and medication history'),
                       icon: Icons.medication_outlined,
                       value: _shareRx,
                       onChanged: (val) => setState(() => _shareRx = val),
@@ -220,8 +221,8 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
                     const SizedBox(height: 8),
 
                     _PermissionSwitchCard(
-                      title: 'Uploaded Scans & Past Vault Records',
-                      subtitle: 'External PDFs, historical discharge summaries & uploaded images',
+                      title: tr('Uploaded Scans & Past Vault Records'),
+                      subtitle: tr('External PDFs, historical discharge summaries & uploaded images'),
                       icon: Icons.folder_open_rounded,
                       value: _shareDocs,
                       onChanged: (val) => setState(() => _shareDocs = val),
@@ -229,11 +230,11 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
                     const SizedBox(height: 24),
 
                     // Section 2: Session Duration
-                    Text('Session Expiry Duration:', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                    Text(tr('Session Expiry Duration:'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                     const SizedBox(height: 10),
 
                     _DurationOptionTile(
-                      title: '15 Minutes',
+                      title: tr('15 Minutes'),
                       badge: 'Recommended for OPD',
                       description: 'Auto-expires right after standard consultation concludes',
                       isSelected: _durationMinutes == 15,
@@ -242,7 +243,7 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
                     const SizedBox(height: 8),
 
                     _DurationOptionTile(
-                      title: '1 Hour',
+                      title: tr('1 Hour'),
                       badge: 'Specialist Evaluation',
                       description: 'Extended window for multi-department examinations',
                       isSelected: _durationMinutes == 60,
@@ -251,7 +252,7 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
                     const SizedBox(height: 8),
 
                     _DurationOptionTile(
-                      title: '24 Hours',
+                      title: tr('24 Hours'),
                       badge: 'Day Care / Admission',
                       description: 'Allows hospital care team periodic record access for 24h',
                       isSelected: _durationMinutes == 1440,
@@ -260,7 +261,7 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
                     const SizedBox(height: 20),
 
                     // Section 3: Optional Security PIN
-                    Text('Optional Security PIN (4-8 Digits):', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                    Text(tr('Optional Security PIN (4-8 Digits):'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _pinController,
@@ -268,7 +269,7 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
                       maxLength: 8,
                       obscureText: true,
                       decoration: InputDecoration(
-                        hintText: 'Enter 4-8 digit access PIN (optional)',
+                        hintText: tr('Enter 4-8 digit access PIN (optional)'),
                         prefixIcon: const Icon(Icons.lock_outline, size: 18),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -344,7 +345,7 @@ class _ShareConfigurationScreenState extends ConsumerState<ShareConfigurationScr
                 ],
               ),
               child: PrimaryButton(
-                text: 'Update & Generate Secure QR Pass',
+                text: tr('Update & Generate Secure QR Pass'),
                 icon: Icons.qr_code_rounded,
                 onPressed: _handleSaveConfig,
               ),

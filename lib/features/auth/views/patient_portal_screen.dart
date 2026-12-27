@@ -32,7 +32,7 @@ class PatientPortalScreen extends StatelessWidget {
                       padding: EdgeInsets.zero,
                     ),
                     icon: const Icon(Icons.chevron_left_rounded, size: 22),
-                    label: const Text(
+                    label: Text(
                       AppStrings.changeRole,
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                     ),

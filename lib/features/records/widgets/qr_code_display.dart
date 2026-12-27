@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../models/medical_record_model.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class QrCodeDisplay extends StatelessWidget {
   final DoctorShareSession session;
   final String? realQrToken;
@@ -218,16 +219,21 @@ class QrCodeDisplay extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            '${session.tokenNumber} · Consultation Pass',
+            isRevoked
+                ? 'Pass Revoked · Inactive'
+                : (isExpired
+                    ? 'Pass Expired · Inactive'
+                    : '${session.tokenNumber} · Consultation Pass'),
             style: AppStyles.bodySmall.copyWith(
-              color: AppColors.medicalBlue,
+              color: (isRevoked || isExpired) ? AppColors.coralError : AppColors.medicalBlue,
               fontWeight: FontWeight.w700,
               fontSize: 13,
             ),
           ),
           const SizedBox(height: 14),
 
-          // Backup 6-Digit PIN Code for Manual Entry
+          // Backup 6-Digit PIN Code for Manual Entry (hidden when revoked/expired)
+          if (!isRevoked && !isExpired)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
@@ -261,8 +267,8 @@ class QrCodeDisplay extends StatelessWidget {
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: displayPin));
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('PIN copied to clipboard'),
+                      SnackBar(
+                        content: Text(tr('PIN copied to clipboard')),
                         duration: Duration(seconds: 1),
                       ),
                     );
@@ -280,12 +286,12 @@ class QrCodeDisplay extends StatelessWidget {
             runSpacing: 6,
             alignment: WrapAlignment.center,
             children: [
-              if (session.shareSoapSummary) _PermissionPill(label: 'SOAP Intake'),
-              if (session.shareChiefComplaints) _PermissionPill(label: 'Complaints'),
-              if (session.shareRecentVisits) _PermissionPill(label: 'Visits'),
-              if (session.shareLabReports) _PermissionPill(label: 'Labs'),
+              if (session.shareSoapSummary) _PermissionPill(label: tr('SOAP Intake')),
+              if (session.shareChiefComplaints) _PermissionPill(label: tr('Complaints')),
+              if (session.shareRecentVisits) _PermissionPill(label: tr('Visits')),
+              if (session.shareLabReports) _PermissionPill(label: tr('Labs')),
               if (session.sharePrescriptions) _PermissionPill(label: 'Rx'),
-              if (session.shareUploadedDocuments) _PermissionPill(label: 'Uploaded Docs'),
+              if (session.shareUploadedDocuments) _PermissionPill(label: tr('Uploaded Docs')),
             ],
           ),
         ],

@@ -4,6 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../models/medical_record_model.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class DocumentItemCard extends StatelessWidget {
   final MedicalDocument document;
   final VoidCallback? onPreview;
@@ -158,7 +159,7 @@ class DocumentItemCard extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: onPreview,
                   icon: const Icon(Icons.remove_red_eye_outlined, size: 14),
-                  label: const Text('Preview Document', style: TextStyle(fontSize: 12)),
+                  label: Text(tr('Preview Document'), style: TextStyle(fontSize: 12)),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     minimumSize: const Size(0, 36),
@@ -170,7 +171,7 @@ class DocumentItemCard extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: onDownload,
                 icon: const Icon(Icons.download_rounded, size: 14),
-                label: const Text('Download', style: TextStyle(fontSize: 12)),
+                label: Text(tr('Download'), style: TextStyle(fontSize: 12)),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   minimumSize: const Size(0, 36),
@@ -181,7 +182,7 @@ class DocumentItemCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 IconButton(
                   onPressed: onDelete,
-                  tooltip: 'Delete Document',
+                  tooltip: tr('Delete Document'),
                   icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.coralError),
                   visualDensity: VisualDensity.compact,
                 ),

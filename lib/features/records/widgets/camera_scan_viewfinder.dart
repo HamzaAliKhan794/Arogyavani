@@ -4,17 +4,20 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 
+import '../../../core/constants/app_localizations.dart';
 @JS('startQrCameraScan')
 external JSPromise<JSString> _startWebQrCameraScan();
 
 class CameraScanViewfinder extends StatefulWidget {
   final ValueChanged<String> onCodeScanned;
   final VoidCallback onManualPinTap;
+  final String? currentPassPayload;
 
   const CameraScanViewfinder({
     super.key,
     required this.onCodeScanned,
     required this.onManualPinTap,
+    this.currentPassPayload,
   });
 
   @override
@@ -142,7 +145,7 @@ class _CameraScanViewfinderState extends State<CameraScanViewfinder> with Single
             OutlinedButton.icon(
               onPressed: widget.onManualPinTap,
               icon: const Icon(Icons.dialpad_rounded, size: 16),
-              label: const Text('Enter 6-Digit PIN'),
+              label: Text(tr('Enter 6-Digit PIN')),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.medicalBlue,
                 side: const BorderSide(color: AppColors.borderSubtle),
@@ -208,7 +211,7 @@ class _CameraScanViewfinderState extends State<CameraScanViewfinder> with Single
                     } catch (_) {}
                   },
                   icon: const Icon(Icons.camera_alt_rounded, size: 18),
-                  label: const Text('Start Live Camera QR Scan'),
+                  label: Text(tr('Start Live Camera QR Scan')),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.emeraldSuccess,
                     foregroundColor: Colors.white,
@@ -221,9 +224,9 @@ class _CameraScanViewfinderState extends State<CameraScanViewfinder> with Single
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: () => widget.onCodeScanned('mediassist://session/SES-9955-4892?pin=AV-4892&token=Token%20%2312'),
+                  onPressed: () => widget.onCodeScanned(widget.currentPassPayload ?? 'mediassist://session/current'),
                   icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-                  label: const Text('Simulate Scan (Current Patient Pass)'),
+                  label: Text(tr('Simulate Scan (Current Patient Pass)')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.medicalBlue,
                     side: const BorderSide(color: AppColors.medicalBlue),

@@ -135,7 +135,7 @@ class PrescriptionsScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             Text('Diagnosis: ${rx.diagnosis}', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 14),
-            Text('Prescribed Medications:', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+            Text(tr('Prescribed Medications:'), style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             Expanded(
               child: ListView.separated(
@@ -177,7 +177,7 @@ class PrescriptionsScreen extends ConsumerWidget {
                 minimumSize: const Size.fromHeight(48),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text('Close Prescription'),
+              child: Text(tr('Close Prescription')),
             ),
           ],
         ),

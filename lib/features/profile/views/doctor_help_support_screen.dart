@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class DoctorHelpSupportScreen extends StatelessWidget {
   const DoctorHelpSupportScreen({super.key});
 
@@ -37,7 +38,7 @@ class DoctorHelpSupportScreen extends StatelessWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Doctor Clinical Guide', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('Doctor Clinical Guide'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Physician Assistance & Terminal Support',
               style: AppStyles.bodySmall.copyWith(
@@ -70,13 +71,13 @@ class DoctorHelpSupportScreen extends StatelessWidget {
                     child: const Icon(Icons.support_agent_rounded, color: AppColors.medicalBlue, size: 24),
                   ),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Physician IT Support Line', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+                        Text(tr('Physician IT Support Line'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
                         SizedBox(height: 2),
-                        Text('Direct Priority Line: +91 800-DOCTOR-AG\nEmail: doctor.support@mediassist.in', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.35)),
+                        Text(tr('Direct Priority Line: +91 800-DOCTOR-AG\nEmail: doctor.support@mediassist.in'), style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.35)),
                       ],
                     ),
                   ),
@@ -86,7 +87,7 @@ class DoctorHelpSupportScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             // Clinical FAQs
-            Text('Clinical FAQ & Workflow Guide', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('Clinical FAQ & Workflow Guide'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
             ...doctorFaqs.map((faq) {
               return Container(

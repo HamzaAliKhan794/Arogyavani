@@ -10,6 +10,7 @@ import '../../../core/router/app_router.dart';
 import '../models/medical_record_model.dart';
 import '../providers/medical_records_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 @JS('pickMedicalFile')
 external JSPromise<JSString> _pickWebMedicalFile(JSString accept);
 
@@ -98,7 +99,7 @@ class _MedicalDocumentUploadScreenState extends ConsumerState<MedicalDocumentUpl
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Upload Medical Document', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('Upload Medical Document'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Securely store scans, labs & prescriptions',
               style: AppStyles.bodySmall.copyWith(
@@ -171,7 +172,7 @@ class _MedicalDocumentUploadScreenState extends ConsumerState<MedicalDocumentUpl
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Text('Preparing document preview...', style: AppStyles.bodySmall.copyWith(fontSize: 11)),
+                      Text(tr('Preparing document preview...'), style: AppStyles.bodySmall.copyWith(fontSize: 11)),
                     ],
                   ],
                 ),
@@ -179,14 +180,14 @@ class _MedicalDocumentUploadScreenState extends ConsumerState<MedicalDocumentUpl
               const SizedBox(height: 24),
 
               // Upload Action Options
-              Text('Choose Upload Source:', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+              Text(tr('Choose Upload Source:'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 12),
               _UploadSourceTile(
                 icon: Icons.description_outlined,
                 iconBg: const Color(0xFFEFF6FF),
                 iconColor: AppColors.medicalBlue,
-                title: 'Browse Files (PDF / Document)',
-                subtitle: 'Choose clinical records or lab PDFs from your device',
+                title: tr('Browse Files (PDF / Document)'),
+                subtitle: tr('Choose clinical records or lab PDFs from your device'),
                 onTap: () => _pickRealFileOrFallback(
                   accept: '.pdf,.png,.jpg,.jpeg',
                   fallbackName: 'Thyroid_Profile_Report.pdf',
@@ -201,8 +202,8 @@ class _MedicalDocumentUploadScreenState extends ConsumerState<MedicalDocumentUpl
                 icon: Icons.camera_alt_outlined,
                 iconBg: const Color(0xFFFEF3C7),
                 iconColor: AppColors.warningText,
-                title: 'Scan Document with Camera',
-                subtitle: 'Snap a clear photo of physical prescription or bill',
+                title: tr('Scan Document with Camera'),
+                subtitle: tr('Snap a clear photo of physical prescription or bill'),
                 onTap: () => _pickRealFileOrFallback(
                   accept: 'image/*',
                   fallbackName: 'Camera_Prescription_Scan_01.jpg',
@@ -217,8 +218,8 @@ class _MedicalDocumentUploadScreenState extends ConsumerState<MedicalDocumentUpl
                 icon: Icons.photo_library_outlined,
                 iconBg: const Color(0xFFECFDF5),
                 iconColor: AppColors.emeraldSuccess,
-                title: 'Select from Photo Gallery',
-                subtitle: 'Upload existing scan or medical photograph',
+                title: tr('Select from Photo Gallery'),
+                subtitle: tr('Upload existing scan or medical photograph'),
                 onTap: () => _pickRealFileOrFallback(
                   accept: 'image/png,image/jpeg,image/webp',
                   fallbackName: 'Knee_Joint_MRI_Scan.png',

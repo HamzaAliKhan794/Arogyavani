@@ -4,6 +4,7 @@ import '../../../core/constants/app_styles.dart';
 import '../../../core/widgets/arogyavani_badge.dart';
 import '../../../core/widgets/primary_button.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class DashboardModals {
   DashboardModals._();
 
@@ -37,7 +38,7 @@ class DashboardModals {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('ABHA Health ID', style: AppStyles.heading2.copyWith(fontSize: 20)),
+                Text(tr('ABHA Health ID'), style: AppStyles.heading2.copyWith(fontSize: 20)),
                 ArogyavaniBadge.abhaReady(),
               ],
             ),
@@ -52,13 +53,13 @@ class DashboardModals {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('ABHA Number', style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+                  Text(tr('ABHA Number'), style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
                   const SizedBox(height: 4),
-                  Text('Not linked yet', style: AppStyles.heading3.copyWith(letterSpacing: 0.4)),
+                  Text(tr('Not linked yet'), style: AppStyles.heading3.copyWith(letterSpacing: 0.4)),
                   const SizedBox(height: 12),
-                  Text('ABHA Address', style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+                  Text(tr('ABHA Address'), style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
                   const SizedBox(height: 4),
-                  Text('Link in Account Settings', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+                  Text(tr('Link in Account Settings'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
                 ],
               ),
             ),
@@ -77,7 +78,7 @@ class DashboardModals {
             ),
             const SizedBox(height: 24),
             PrimaryButton(
-              text: 'Done',
+              text: tr('Done'),
               onPressed: () => Navigator.pop(context),
             ),
           ],
@@ -110,7 +111,7 @@ class DashboardModals {
               ),
             ),
             const SizedBox(height: 20),
-            Text('Doctor Share QR Code', style: AppStyles.heading2.copyWith(fontSize: 20)),
+            Text(tr('Doctor Share QR Code'), style: AppStyles.heading2.copyWith(fontSize: 20)),
             const SizedBox(height: 6),
             Text(
               'Show this to the consulting doctor to grant temporary 1-hour access to your clinical history.',
@@ -174,7 +175,7 @@ class DashboardModals {
             ),
             const SizedBox(height: 24),
             PrimaryButton(
-              text: 'Close QR Code',
+              text: tr('Close QR Code'),
               onPressed: () => Navigator.pop(context),
             ),
           ],
@@ -214,7 +215,7 @@ class DashboardModals {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: Text('Active OPD Consultation', style: AppStyles.heading2.copyWith(fontSize: 19)),
+                  child: Text(tr('Active OPD Consultation'), style: AppStyles.heading2.copyWith(fontSize: 19)),
                 ),
                 const SizedBox(width: 8),
                 ArogyavaniBadge.opdLive(),
@@ -249,11 +250,11 @@ class DashboardModals {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Dr. Rajesh Sharma, MD', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                        Text(tr('Dr. Rajesh Sharma, MD'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                         const SizedBox(height: 2),
-                        Text('Room 104 · General Medicine', style: AppStyles.bodySmall),
+                        Text(tr('Room 104 · General Medicine'), style: AppStyles.bodySmall),
                         const SizedBox(height: 4),
-                        Text('Est. Wait Time: ~10 mins (2 patients ahead)',
+                        Text(tr('Est. Wait Time: ~10 mins (2 patients ahead)'),
                             style: AppStyles.bodySmall.copyWith(color: AppColors.tilePeachIcon, fontWeight: FontWeight.w600)),
                       ],
                     ),
@@ -263,7 +264,7 @@ class DashboardModals {
             ),
             const SizedBox(height: 24),
             PrimaryButton(
-              text: 'Got It',
+              text: tr('Got It'),
               onPressed: () => Navigator.pop(context),
             ),
           ],
@@ -299,26 +300,26 @@ class DashboardModals {
               ),
             ),
             const SizedBox(height: 18),
-            Text('Recent Lab Reports', style: AppStyles.heading2.copyWith(fontSize: 20)),
+            Text(tr('Recent Lab Reports'), style: AppStyles.heading2.copyWith(fontSize: 20)),
             const SizedBox(height: 6),
-            Text('Uploaded diagnostic tests & blood panels', style: AppStyles.subtitle.copyWith(fontSize: 13.5)),
+            Text(tr('Uploaded diagnostic tests & blood panels'), style: AppStyles.subtitle.copyWith(fontSize: 13.5)),
             const SizedBox(height: 16),
             _ReportListItem(
-              title: 'Complete Blood Count (CBC)',
+              title: tr('Complete Blood Count (CBC)'),
               date: '14 Oct 2026',
               status: 'Normal',
               statusColor: AppColors.emeraldSuccess,
             ),
             const SizedBox(height: 10),
             _ReportListItem(
-              title: 'Serum Creatinine & Electrolytes',
+              title: tr('Serum Creatinine & Electrolytes'),
               date: '02 Sep 2026',
               status: 'Verified',
               statusColor: AppColors.medicalBlue,
             ),
             const SizedBox(height: 24),
             PrimaryButton(
-              text: 'Close',
+              text: tr('Close'),
               onPressed: () => Navigator.pop(context),
             ),
           ],
@@ -354,26 +355,26 @@ class DashboardModals {
               ),
             ),
             const SizedBox(height: 18),
-            Text('Prescription Records', style: AppStyles.heading2.copyWith(fontSize: 20)),
+            Text(tr('Prescription Records'), style: AppStyles.heading2.copyWith(fontSize: 20)),
             const SizedBox(height: 6),
-            Text('Active and past doctor prescriptions', style: AppStyles.subtitle.copyWith(fontSize: 13.5)),
+            Text(tr('Active and past doctor prescriptions'), style: AppStyles.subtitle.copyWith(fontSize: 13.5)),
             const SizedBox(height: 16),
             _ReportListItem(
-              title: 'Paracetamol 650mg — SOS Fever',
+              title: tr('Paracetamol 650mg — SOS Fever'),
               date: 'Prescribed by Dr. R. Sharma',
               status: 'Active',
               statusColor: AppColors.emeraldSuccess,
             ),
             const SizedBox(height: 10),
             _ReportListItem(
-              title: 'Pantoprazole 40mg — Once Daily',
+              title: tr('Pantoprazole 40mg — Once Daily'),
               date: 'Prescribed by Dr. K. Mehta',
               status: 'Completed',
               statusColor: AppColors.textSecondary,
             ),
             const SizedBox(height: 24),
             PrimaryButton(
-              text: 'Close',
+              text: tr('Close'),
               onPressed: () => Navigator.pop(context),
             ),
           ],
@@ -486,7 +487,7 @@ class DashboardModals {
                 )),
             const SizedBox(height: 14),
             PrimaryButton(
-              text: 'Close',
+              text: tr('Close'),
               onPressed: () => Navigator.pop(context),
             ),
           ],

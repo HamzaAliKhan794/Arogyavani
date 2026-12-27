@@ -4,6 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../models/medical_record_model.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class OpdVisitCard extends StatelessWidget {
   final OpdVisit visit;
   final VoidCallback? onViewSoap;
@@ -204,7 +205,7 @@ class OpdVisitCard extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: onViewSoap,
                     icon: const Icon(Icons.auto_awesome_rounded, size: 14),
-                    label: const Text('SOAP Summary', style: TextStyle(fontSize: 12)),
+                    label: Text(tr('SOAP Summary'), style: TextStyle(fontSize: 12)),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       minimumSize: const Size(0, 36),

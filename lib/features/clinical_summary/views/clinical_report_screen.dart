@@ -59,8 +59,8 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
     ref.read(dashboardProvider.notifier).setWorkflowStep(3);
     context.go(AppRoutes.patientDashboard);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Clinical Summary saved. Doctor can now review your health story.'),
+      SnackBar(
+        content: Text(tr('Clinical Summary saved. Doctor can now review your health story.')),
         backgroundColor: AppColors.primaryTeal,
         duration: Duration(seconds: 3),
       ),
@@ -112,7 +112,7 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
-        title: const Text('Generating Clinical Summary'),
+        title: Text(tr('Generating Clinical Summary')),
         backgroundColor: Colors.white,
         foregroundColor: AppColors.textPrimary,
         elevation: 0.5,
@@ -147,7 +147,7 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
-        title: const Text('Clinical Summary'),
+        title: Text(tr('Clinical Summary')),
         backgroundColor: Colors.white,
         foregroundColor: AppColors.textPrimary,
         elevation: 0.5,
@@ -160,7 +160,7 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
             children: [
               const Icon(Icons.error_outline_rounded, size: 52, color: AppColors.coralError),
               const SizedBox(height: 16),
-              Text('Unable to Generate Summary', style: AppStyles.heading3),
+              Text(tr('Unable to Generate Summary'), style: AppStyles.heading3),
               const SizedBox(height: 10),
               Text(
                 message,
@@ -171,7 +171,7 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
               ElevatedButton.icon(
                 onPressed: () => notifier.generateSummary(),
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Retry Generation'),
+                label: Text(tr('Retry Generation')),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.medicalBlue,
                   foregroundColor: Colors.white,
@@ -588,8 +588,8 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
                               final ok = await notifier.saveDraft();
                               if (mounted && ok) {
                                 messenger.showSnackBar(
-                                  const SnackBar(
-                                    content: Text('New revision saved successfully.'),
+                                  SnackBar(
+                                    content: Text(tr('New revision saved successfully.')),
                                     backgroundColor: Color(0xFF166534),
                                   ),
                                 );
@@ -634,7 +634,7 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
                     ),
                   ] else ...[
                     PrimaryButton(
-                      text: 'Done & Return to Dashboard',
+                      text: tr('Done & Return to Dashboard'),
                       height: 52,
                       borderRadius: 14,
                       onPressed: () => _handleDone(context, ref),
@@ -773,10 +773,10 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
       context: context,
       builder: (dCtx) => AlertDialog(
         title: Row(
-          children: const [
+          children: [
             Icon(Icons.verified_outlined, color: AppColors.medicalBlue),
             SizedBox(width: 8),
-            Text('Confirm Clinical Summary'),
+            Text(tr('Confirm Clinical Summary')),
           ],
         ),
         content: Column(
@@ -799,7 +799,7 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dCtx),
-            child: const Text('Review More'),
+            child: Text(tr('Review More')),
           ),
           FilledButton(
             onPressed: () async {
@@ -808,15 +808,15 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
               final result = await notifier.confirmSummary(summary.id);
               if (mounted && result != null) {
                 messenger.showSnackBar(
-                  const SnackBar(
-                    content: Text('Clinical summary confirmed and finalized for doctor consultation.'),
+                  SnackBar(
+                    content: Text(tr('Clinical summary confirmed and finalized for doctor consultation.')),
                     backgroundColor: Color(0xFF166534),
                   ),
                 );
               }
             },
             style: FilledButton.styleFrom(backgroundColor: AppColors.medicalBlue),
-            child: const Text('Confirm & Finalize'),
+            child: Text(tr('Confirm & Finalize')),
           ),
         ],
       ),
@@ -837,18 +837,18 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
         content: TextField(
           controller: ctrl,
           maxLines: 4,
-          decoration: const InputDecoration(
-            hintText: 'Enter amendments here...',
+          decoration: InputDecoration(
+            hintText: tr('Enter amendments here...'),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dCtx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () {
               onSave(ctrl.text.trim());
               Navigator.pop(dCtx);
             },
-            child: const Text('Apply'),
+            child: Text(tr('Apply')),
           ),
         ],
       ),
@@ -896,12 +896,12 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Refresh Report',
+            tooltip: tr('Refresh Report'),
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Showing your latest clinical report.'),
+                SnackBar(
+                  content: Text(tr('Showing your latest clinical report.')),
                   duration: Duration(seconds: 2),
                 ),
               );
@@ -920,7 +920,9 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const PhysicianDisclaimerBanner(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
+                    _buildPatientInfoBanner(report),
+                    const SizedBox(height: 14),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -1021,6 +1023,61 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildPatientInfoBanner(ClinicalReportModel report) {
+    final p = ref.watch(profileProvider).effectivePatientProfile;
+    final displayName = (report.patientSpokenName != 'Live Patient' && report.patientSpokenName.isNotEmpty)
+        ? report.patientSpokenName
+        : (p.fullName.isNotEmpty ? p.fullName : 'Patient');
+    final ageLabel = p.age > 0 ? '${p.age} yrs' : 'Age N/A';
+    final phoneLabel = p.mobileNumber.isNotEmpty ? p.mobileNumber : 'Phone not set';
+    final abhaLabel = p.abhaId.isNotEmpty ? p.abhaId : 'ABHA not linked';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.borderSubtle, width: 1.2),
+        boxShadow: AppStyles.cardShadow,
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: AppColors.medicalBlueSoft,
+            child: Text(
+              displayName.isNotEmpty ? displayName[0].toUpperCase() : 'P',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.medicalBlue),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  displayName,
+                  style: AppStyles.heading3.copyWith(fontSize: 15.5, color: AppColors.textPrimary),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${p.gender} · $ageLabel · Blood: ${p.bloodGroup}',
+                  style: AppStyles.bodySmall.copyWith(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$phoneLabel · $abhaLabel',
+                  style: AppStyles.bodySmall.copyWith(fontSize: 11.5, color: AppColors.textMuted),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

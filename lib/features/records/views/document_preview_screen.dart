@@ -7,9 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../profile/providers/profile_provider.dart';
 import '../models/medical_record_model.dart';
 import '../providers/medical_records_provider.dart';
 
@@ -72,8 +74,8 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
     } catch (_) {}
     if (b64.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select an image or PDF (under 6 MB) to run AI OCR extraction.'),
+        SnackBar(
+          content: Text(tr('Please select an image or PDF (under 6 MB) to run AI OCR extraction.')),
           backgroundColor: AppColors.coralError,
         ),
       );
@@ -140,8 +142,8 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not parse this document with AI OCR. You can still edit & save manually.'),
+          SnackBar(
+            content: Text(tr('Could not parse this document with AI OCR. You can still edit & save manually.')),
             backgroundColor: AppColors.coralError,
           ),
         );
@@ -207,8 +209,8 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
 
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Document successfully saved to MediAssist Health Vault!'),
+        SnackBar(
+          content: Text(tr('Document successfully saved to MediAssist Health Vault!')),
           backgroundColor: AppColors.emeraldSuccess,
           duration: Duration(seconds: 2),
         ),
@@ -235,6 +237,7 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(medicalRecordsProvider);
+    final l10n = AppLocalizations(ref.watch(profileProvider).languagePreferences.appLanguage);
     final draft = state.uploadDraft;
     final notifier = ref.read(medicalRecordsProvider.notifier);
     final dateFormat = DateFormat('dd MMMM yyyy');
@@ -264,7 +267,7 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Document Preview & Category', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(l10n.docPreviewTitle, style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               draft.fileName.isNotEmpty ? draft.fileName : 'New Clinical Document',
               style: AppStyles.bodySmall.copyWith(
@@ -424,7 +427,7 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
                     const SizedBox(height: 18),
 
                     // Categorisation Section
-                    Text('Select Document Category:', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                    Text(tr('Select Document Category:'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
@@ -454,15 +457,15 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
                     const SizedBox(height: 20),
 
                     // Metadata Input Form
-                    Text('Document Information:', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                    Text(tr('Document Information:'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 10),
 
                     // Title
                     TextField(
                       controller: _titleController,
-                      decoration: const InputDecoration(
-                        labelText: 'Document Title',
-                        hintText: 'e.g. Complete Blood Count Report',
+                      decoration: InputDecoration(
+                        labelText: tr('Document Title'),
+                        hintText: tr('e.g. Complete Blood Count Report'),
                         prefixIcon: Icon(Icons.title_rounded, size: 20),
                       ),
                     ),
@@ -471,9 +474,9 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
                     // Doctor / Diagnostic Center
                     TextField(
                       controller: _doctorController,
-                      decoration: const InputDecoration(
-                        labelText: 'Doctor or Diagnostic Lab',
-                        hintText: 'e.g. Dr. Lal PathLabs or Dr. Sharma',
+                      decoration: InputDecoration(
+                        labelText: tr('Doctor or Diagnostic Lab'),
+                        hintText: tr('e.g. Dr. Lal PathLabs or Dr. Sharma'),
                         prefixIcon: Icon(Icons.biotech_outlined, size: 20),
                       ),
                     ),
@@ -482,9 +485,9 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
                     // Hospital / Clinic
                     TextField(
                       controller: _hospitalController,
-                      decoration: const InputDecoration(
-                        labelText: 'Hospital / Clinic / Center',
-                        hintText: 'e.g. Apollo Health City or City Clinic',
+                      decoration: InputDecoration(
+                        labelText: tr('Hospital / Clinic / Center'),
+                        hintText: tr('e.g. Apollo Health City or City Clinic'),
                         prefixIcon: Icon(Icons.local_hospital_outlined, size: 20),
                       ),
                     ),
@@ -535,7 +538,7 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
                     const SizedBox(height: 20),
 
                     // Tagging System
-                    Text('Health Tags:', style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                    Text(tr('Health Tags:'), style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,

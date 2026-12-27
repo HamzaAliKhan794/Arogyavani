@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_config.dart';
@@ -121,11 +122,11 @@ class PrivacyConsentScreen extends ConsumerWidget {
       context: context,
       builder: (dialogCtx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.delete_forever_rounded, color: AppColors.coralError),
             SizedBox(width: 8),
-            Expanded(child: Text('Delete Account & Data?')),
+            Expanded(child: Text(tr('Delete Account & Data?'))),
           ],
         ),
         content: const Text(
@@ -139,12 +140,12 @@ class PrivacyConsentScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogCtx, true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.coralError),
-            child: const Text('Erase & Sign Out'),
+            child: Text(tr('Erase & Sign Out')),
           ),
         ],
       ),
@@ -165,8 +166,8 @@ class PrivacyConsentScreen extends ConsumerWidget {
 
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Your local data has been erased and account erasure has been requested.'),
+      SnackBar(
+        content: Text(tr('Your local data has been erased and account erasure has been requested.')),
         backgroundColor: AppColors.coralError,
         duration: Duration(seconds: 3),
       ),
@@ -178,6 +179,7 @@ class PrivacyConsentScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final consent = ref.watch(profileProvider).privacyConsent;
     final notifier = ref.read(profileProvider.notifier);
+    final l10n = AppLocalizations(ref.watch(profileProvider).languagePreferences.appLanguage);
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
@@ -195,7 +197,7 @@ class PrivacyConsentScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Privacy & Consent', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(l10n.privacyConsentTitle, style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'DPDP Act 2023 & Clinical Data Sovereignty',
               style: AppStyles.bodySmall.copyWith(
@@ -279,12 +281,12 @@ class PrivacyConsentScreen extends ConsumerWidget {
             const SizedBox(height: 24),
 
             // Active Consents
-            Text('Active Healthcare Consents', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('Active Healthcare Consents'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
 
             _ConsentSwitchCard(
-              title: 'ABDM Health Information Exchange (HIE)',
-              subtitle: 'Allow verified diagnostic labs and hospitals to link records with your ABHA ID',
+              title: tr('ABDM Health Information Exchange (HIE)'),
+              subtitle: tr('Allow verified diagnostic labs and hospitals to link records with your ABHA ID'),
               icon: Icons.hub_outlined,
               value: consent.abhaGatewayConsent,
               onChanged: (val) => notifier.updatePrivacyConsent(abhaGatewayConsent: val),
@@ -292,8 +294,8 @@ class PrivacyConsentScreen extends ConsumerWidget {
             const SizedBox(height: 10),
 
             _ConsentSwitchCard(
-              title: 'AI Clinical Voice Scribe Processing',
-              subtitle: 'Allow speech-to-text to structure Chief Complaints & HPI summaries',
+              title: tr('AI Clinical Voice Scribe Processing'),
+              subtitle: tr('Allow speech-to-text to structure Chief Complaints & HPI summaries'),
               icon: Icons.mic_none_rounded,
               value: consent.aiVoiceProcessingConsent,
               onChanged: (val) => notifier.updatePrivacyConsent(aiVoiceProcessingConsent: val),
@@ -301,8 +303,8 @@ class PrivacyConsentScreen extends ConsumerWidget {
             const SizedBox(height: 10),
 
             _ConsentSwitchCard(
-              title: 'Automatic Doctor QR Pass Invalidation',
-              subtitle: 'Automatically terminate doctor access passes as soon as consultation concludes',
+              title: tr('Automatic Doctor QR Pass Invalidation'),
+              subtitle: tr('Automatically terminate doctor access passes as soon as consultation concludes'),
               icon: Icons.timer_off_outlined,
               value: consent.autoRevokeDoctorQr,
               onChanged: (val) => notifier.updatePrivacyConsent(autoRevokeDoctorQr: val),
@@ -310,8 +312,8 @@ class PrivacyConsentScreen extends ConsumerWidget {
             const SizedBox(height: 10),
 
             _ConsentSwitchCard(
-              title: 'Anonymized Clinical Research Contribution',
-              subtitle: 'Help medical research by donating de-identified symptom telemetry (Opt-in only)',
+              title: tr('Anonymized Clinical Research Contribution'),
+              subtitle: tr('Help medical research by donating de-identified symptom telemetry (Opt-in only)'),
               icon: Icons.science_outlined,
               value: consent.anonymizedResearchConsent,
               onChanged: (val) => notifier.updatePrivacyConsent(anonymizedResearchConsent: val),
@@ -319,13 +321,13 @@ class PrivacyConsentScreen extends ConsumerWidget {
             const SizedBox(height: 24),
 
             // Data Rights & Portability
-            Text('Data Portability & Erasure Rights', style: AppStyles.heading3.copyWith(fontSize: 15)),
+            Text(tr('Data Portability & Erasure Rights'), style: AppStyles.heading3.copyWith(fontSize: 15)),
             const SizedBox(height: 10),
 
             OutlinedButton.icon(
               onPressed: () => _downloadHealthArchive(context, ref),
               icon: const Icon(Icons.download_rounded, size: 18),
-              label: const Text('Download My Health Archive (JSON)'),
+              label: Text(l10n.downloadArchive),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.medicalBlue,
                 side: const BorderSide(color: AppColors.medicalBlue),
@@ -343,15 +345,15 @@ class PrivacyConsentScreen extends ConsumerWidget {
                   anonymizedResearchConsent: false,
                 );
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('All third-party data sharing consents have been revoked.'),
+                  SnackBar(
+                    content: Text(tr('All third-party data sharing consents have been revoked.')),
                     backgroundColor: AppColors.coralError,
                     duration: Duration(seconds: 2),
                   ),
                 );
               },
               icon: const Icon(Icons.block_rounded, size: 18, color: AppColors.coralError),
-              label: const Text('Revoke All Active Consents', style: TextStyle(color: AppColors.coralError)),
+              label: Text(l10n.revokeAllConsents, style: const TextStyle(color: AppColors.coralError)),
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: Color(0xFFFECACA)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -363,7 +365,7 @@ class PrivacyConsentScreen extends ConsumerWidget {
             FilledButton.icon(
               onPressed: () => _confirmAndEraseAccount(context, ref),
               icon: const Icon(Icons.delete_forever_rounded, size: 18),
-              label: const Text('Delete My Account & Erase All Data'),
+              label: Text(l10n.deleteAccountData),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.coralError,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

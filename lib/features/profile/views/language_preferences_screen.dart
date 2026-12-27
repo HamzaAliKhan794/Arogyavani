@@ -93,7 +93,7 @@ class _LanguagePreferencesScreenState extends ConsumerState<LanguagePreferencesS
           children: [
             Text(l10n.languagePreferencesTitle, style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
-              'Display language & AI voice recognition',
+              tr('Display language & AI voice recognition'),
               style: AppStyles.bodySmall.copyWith(
                 color: AppColors.medicalBlue,
                 fontSize: 11.5,
@@ -111,7 +111,7 @@ class _LanguagePreferencesScreenState extends ConsumerState<LanguagePreferencesS
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                 children: [
                   // Section 1: App Display Language
-                  Text('App Display Language', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                  Text(tr('App Display Language'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                   const SizedBox(height: 10),
                   Container(
                     decoration: BoxDecoration(
@@ -162,7 +162,7 @@ class _LanguagePreferencesScreenState extends ConsumerState<LanguagePreferencesS
                   const SizedBox(height: 24),
 
                   // Section 2: AI Voice Intake Dialect
-                  Text('Clinical Voice Intake Language', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                  Text(tr('Clinical Voice Intake Language'), style: AppStyles.heading3.copyWith(fontSize: 15)),
                   const SizedBox(height: 6),
                   Text(
                     'Choose the primary language you speak when describing symptoms to MediAssist.',

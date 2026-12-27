@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_styles.dart';
 
+import '../constants/app_localizations.dart';
 class PhoneTextField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
@@ -81,7 +82,7 @@ class PhoneTextField extends StatelessWidget {
                     LengthLimitingTextInputFormatter(10),
                   ],
                   decoration: InputDecoration(
-                    hintText: 'Enter 10-digit number',
+                    hintText: tr('Enter 10-digit number'),
                     hintStyle: AppStyles.bodyRegular.copyWith(
                       color: AppColors.textMuted,
                       fontSize: 14,

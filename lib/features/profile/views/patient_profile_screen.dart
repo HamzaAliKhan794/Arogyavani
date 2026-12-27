@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/global_state_views.dart';
@@ -17,6 +18,7 @@ class PatientProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(profileProvider);
+    final l10n = AppLocalizations(state.languagePreferences.appLanguage);
     final authState = ref.watch(authProvider);
 
     // If real auth mode and profile not yet loaded, trigger fetch
@@ -39,7 +41,7 @@ class PatientProfileScreen extends ConsumerWidget {
             icon: const Icon(Icons.arrow_back_rounded),
             onPressed: () => context.pop(),
           ),
-          title: Text('My Health Profile', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+          title: Text(tr('My Health Profile'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
         ),
         body: const Center(
           child: Column(
@@ -65,7 +67,7 @@ class PatientProfileScreen extends ConsumerWidget {
             icon: const Icon(Icons.arrow_back_rounded),
             onPressed: () => context.pop(),
           ),
-          title: Text('My Health Profile', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+          title: Text(tr('My Health Profile'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
         ),
         body: Center(
           child: Padding(
@@ -94,7 +96,7 @@ class PatientProfileScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('My Health Profile', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(l10n.myHealthProfile, style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Patient ID: ${p.id}',
               style: AppStyles.bodySmall.copyWith(
@@ -107,7 +109,7 @@ class PatientProfileScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            tooltip: 'Edit Profile',
+            tooltip: tr('Edit Profile'),
             icon: const Icon(Icons.edit_outlined, color: AppColors.medicalBlue),
             onPressed: () => context.push(AppRoutes.patientEditProfile),
           ),
@@ -188,8 +190,8 @@ class PatientProfileScreen extends ConsumerWidget {
                                 onTap: () {
                                   Clipboard.setData(ClipboardData(text: p.abhaId));
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('ABHA ID copied to clipboard'),
+                                    SnackBar(
+                                      content: Text(tr('ABHA ID copied to clipboard')),
                                       duration: Duration(seconds: 1),
                                     ),
                                   );
@@ -226,10 +228,10 @@ class PatientProfileScreen extends ConsumerWidget {
                     // Vitals Quick Grid
                     Row(
                       children: [
-                        _VitalMetricTile(label: 'Blood Group', value: p.bloodGroup),
-                        _VitalMetricTile(label: 'Age', value: '${p.age} Yrs'),
-                        _VitalMetricTile(label: 'Height', value: '${p.heightCm.toInt()} cm'),
-                        _VitalMetricTile(label: 'Weight', value: '${p.weightKg.toInt()} kg'),
+                        _VitalMetricTile(label: l10n.bloodGroup, value: p.bloodGroup),
+                        _VitalMetricTile(label: tr('Age'), value: '${p.age} Yrs'),
+                        _VitalMetricTile(label: tr('Height'), value: '${p.heightCm.toInt()} cm'),
+                        _VitalMetricTile(label: tr('Weight'), value: '${p.weightKg.toInt()} kg'),
                       ],
                     ),
                   ],
@@ -262,7 +264,7 @@ class PatientProfileScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Emergency Contact', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          Text(l10n.emergencyContact, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                           Text('${p.emergencyContactName} · ${p.emergencyContactPhone}', style: AppStyles.bodySmall),
                         ],
                       ),
@@ -291,7 +293,7 @@ class PatientProfileScreen extends ConsumerWidget {
                           children: [
                             const Icon(Icons.medical_services_outlined, color: AppColors.medicalBlue, size: 20),
                             const SizedBox(width: 8),
-                            Text('Medical History', style: AppStyles.heading3.copyWith(fontSize: 15)),
+                            Text(l10n.medicalHistory, style: AppStyles.heading3.copyWith(fontSize: 15)),
                           ],
                         ),
                         TextButton.icon(
@@ -301,7 +303,7 @@ class PatientProfileScreen extends ConsumerWidget {
                             size: 16,
                           ),
                           label: Text(
-                            state.medicalHistory != null ? 'Edit' : 'Add Entry',
+                            state.medicalHistory != null ? 'Edit' : l10n.addEntry,
                             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                           ),
                         ),
@@ -373,7 +375,7 @@ class PatientProfileScreen extends ConsumerWidget {
                       ],
                     ] else ...[
                       Text(
-                        'No active medical history recorded on file.',
+                        l10n.noMedicalHistory,
                         style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary),
                       ),
                     ],
@@ -383,53 +385,53 @@ class PatientProfileScreen extends ConsumerWidget {
               const SizedBox(height: 20),
 
               // Menu Settings Section
-              Text('Account & Preferences', style: AppStyles.heading3.copyWith(fontSize: 15)),
+              Text(l10n.accountAndPreferences, style: AppStyles.heading3.copyWith(fontSize: 15)),
               const SizedBox(height: 10),
 
               _SettingsMenuTile(
                 icon: Icons.person_outline_rounded,
-                title: 'Edit Personal Information',
-                subtitle: 'Name, email, gender, emergency contact & address',
+                title: l10n.editPersonalInfo,
+                subtitle: tr('Name, email, gender, emergency contact & address'),
                 onTap: () => context.push(AppRoutes.patientEditProfile),
               ),
               const SizedBox(height: 8),
 
               _SettingsMenuTile(
                 icon: Icons.admin_panel_settings_outlined,
-                title: 'Account Settings & ABHA',
-                subtitle: 'Manage phone, linked ABHA card & app security',
+                title: l10n.accountSettingsAbha,
+                subtitle: tr('Manage phone, linked ABHA card & app security'),
                 onTap: () => context.push(AppRoutes.patientSettings),
               ),
               const SizedBox(height: 8),
 
               _SettingsMenuTile(
                 icon: Icons.notifications_none_rounded,
-                title: 'Notification Preferences',
-                subtitle: 'OPD queue turns, pill reminders & lab alerts',
+                title: l10n.notificationPrefs,
+                subtitle: tr('OPD queue turns, pill reminders & lab alerts'),
                 onTap: () => context.push(AppRoutes.notificationPreferences),
               ),
               const SizedBox(height: 8),
 
               _SettingsMenuTile(
                 icon: Icons.language_rounded,
-                title: 'Language & Speech Preferences',
-                subtitle: 'App display language & AI voice intake dialect',
+                title: l10n.languagePreferencesTitle,
+                subtitle: tr('App display language & AI voice intake dialect'),
                 onTap: () => context.push(AppRoutes.languagePreferences),
               ),
               const SizedBox(height: 8),
 
               _SettingsMenuTile(
                 icon: Icons.security_rounded,
-                title: 'Privacy, Consent & Data Vault',
-                subtitle: 'ABDM data sharing permissions & audit trail',
+                title: l10n.privacyConsentTitle,
+                subtitle: tr('ABDM data sharing permissions & audit trail'),
                 onTap: () => context.push(AppRoutes.privacyConsent),
               ),
               const SizedBox(height: 8),
 
               _SettingsMenuTile(
                 icon: Icons.help_outline_rounded,
-                title: 'Help & Clinical Helpline',
-                subtitle: 'FAQs, patient guide & 24/7 National Health line (1075)',
+                title: tr('Help & Clinical Helpline'),
+                subtitle: tr('FAQs, patient guide & 24/7 National Health line (1075)'),
                 onTap: () => context.push(AppRoutes.helpSupport),
               ),
               const SizedBox(height: 14),
@@ -459,7 +461,7 @@ class PatientProfileScreen extends ConsumerWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Sign Out of MediAssist',
+                          tr('Sign Out of MediAssist'),
                           style: AppStyles.bodyMedium.copyWith(
                             color: AppColors.coralError,
                             fontWeight: FontWeight.w700,
@@ -713,7 +715,7 @@ class _MedicalHistoryEntryDialogState extends State<_MedicalHistoryEntryDialog> 
                 ],
 
                 // Category
-                const Text('Category', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                Text(tr('Category'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
                   initialValue: _category,
@@ -734,12 +736,12 @@ class _MedicalHistoryEntryDialogState extends State<_MedicalHistoryEntryDialog> 
                 const SizedBox(height: 12),
 
                 // Title
-                const Text('Condition / Record Title *', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                Text(tr('Condition / Record Title *'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 TextFormField(
                   controller: _titleController,
                   decoration: InputDecoration(
-                    hintText: 'e.g. Hypertension, Penicillin Allergy',
+                    hintText: tr('e.g. Hypertension, Penicillin Allergy'),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
@@ -753,13 +755,13 @@ class _MedicalHistoryEntryDialogState extends State<_MedicalHistoryEntryDialog> 
                 const SizedBox(height: 12),
 
                 // Description
-                const Text('Clinical Notes / Details', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                Text(tr('Clinical Notes / Details'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 TextFormField(
                   controller: _descriptionController,
                   maxLines: 2,
                   decoration: InputDecoration(
-                    hintText: 'Optional notes, reaction triggers, or treatment',
+                    hintText: tr('Optional notes, reaction triggers, or treatment'),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
@@ -767,7 +769,7 @@ class _MedicalHistoryEntryDialogState extends State<_MedicalHistoryEntryDialog> 
                 const SizedBox(height: 12),
 
                 // Severity
-                const Text('Severity (Optional)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                Text(tr('Severity (Optional)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String?>(
                   initialValue: _severity,
@@ -776,9 +778,9 @@ class _MedicalHistoryEntryDialogState extends State<_MedicalHistoryEntryDialog> 
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                   items: [
-                    const DropdownMenuItem<String?>(
+                    DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('Unspecified', style: TextStyle(fontSize: 13.5, color: AppColors.textMuted)),
+                      child: Text(tr('Unspecified'), style: TextStyle(fontSize: 13.5, color: AppColors.textMuted)),
                     ),
                     ...MedicalHistorySeverities.all.map((sev) {
                       return DropdownMenuItem<String?>(
@@ -792,7 +794,7 @@ class _MedicalHistoryEntryDialogState extends State<_MedicalHistoryEntryDialog> 
                 const SizedBox(height: 12),
 
                 // Onset / Diagnosis Date
-                const Text('Diagnosis / Onset Date', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                Text(tr('Diagnosis / Onset Date'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 InkWell(
                   onTap: () async {
@@ -834,7 +836,7 @@ class _MedicalHistoryEntryDialogState extends State<_MedicalHistoryEntryDialog> 
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Condition is Active', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    Text(tr('Condition is Active'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                     Switch(
                       value: _isActive,
                       activeThumbColor: AppColors.medicalBlue,
@@ -850,7 +852,7 @@ class _MedicalHistoryEntryDialogState extends State<_MedicalHistoryEntryDialog> 
       actions: [
         TextButton(
           onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         FilledButton(
           onPressed: _isSubmitting ? null : _submit,
@@ -864,7 +866,7 @@ class _MedicalHistoryEntryDialogState extends State<_MedicalHistoryEntryDialog> 
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                 )
-              : const Text('Save'),
+              : Text(tr('Save')),
         ),
       ],
     );

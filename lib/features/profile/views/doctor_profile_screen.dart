@@ -11,6 +11,7 @@ import '../../doctor/models/doctor_models.dart';
 import '../../doctor/providers/doctor_provider.dart';
 import '../providers/profile_provider.dart';
 
+import '../../../core/constants/app_localizations.dart';
 class DoctorProfileScreen extends ConsumerStatefulWidget {
   const DoctorProfileScreen({super.key});
 
@@ -49,8 +50,8 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
 
     if (isSuspended || isInactive) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile edits are locked because this doctor account is suspended or inactive.'),
+        SnackBar(
+          content: Text(tr('Profile edits are locked because this doctor account is suspended or inactive.')),
           backgroundColor: AppColors.coralError,
         ),
       );
@@ -69,7 +70,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
               children: [
                 const Icon(Icons.edit_note_rounded, color: AppColors.medicalBlue),
                 const SizedBox(width: 8),
-                Text('Edit Professional Details', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+                Text(tr('Edit Professional Details'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
               ],
             ),
             content: SingleChildScrollView(
@@ -84,61 +85,61 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                   const SizedBox(height: 16),
 
                   // Full Name
-                  Text('Full Name (as per registration):', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+                  Text(tr('Full Name (as per registration):'), style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   TextField(
                     controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      hintText: 'Enter full name as per registration',
+                    decoration: InputDecoration(
+                      hintText: tr('Enter full name as per registration'),
                       prefixIcon: Icon(Icons.person_outline_rounded),
                     ),
                   ),
                   const SizedBox(height: 12),
 
                   // Specialization
-                  Text('Specialization / Department:', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+                  Text(tr('Specialization / Department:'), style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   TextField(
                     controller: specCtrl,
-                    decoration: const InputDecoration(
-                      hintText: 'e.g. General Medicine & Diabetology',
+                    decoration: InputDecoration(
+                      hintText: tr('e.g. General Medicine & Diabetology'),
                       prefixIcon: Icon(Icons.medical_services_outlined),
                     ),
                   ),
                   const SizedBox(height: 12),
 
                   // Qualification Degrees
-                  Text('Qualifications & Degrees:', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+                  Text(tr('Qualifications & Degrees:'), style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   TextField(
                     controller: qualCtrl,
-                    decoration: const InputDecoration(
-                      hintText: 'e.g. MBBS, MD (Medicine)',
+                    decoration: InputDecoration(
+                      hintText: tr('e.g. MBBS, MD (Medicine)'),
                       prefixIcon: Icon(Icons.school_outlined),
                     ),
                   ),
                   const SizedBox(height: 12),
 
                   // Years of Experience
-                  Text('Years of Experience:', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+                  Text(tr('Years of Experience:'), style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   TextField(
                     controller: expCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      hintText: 'e.g. 14',
+                    decoration: InputDecoration(
+                      hintText: tr('e.g. 14'),
                       prefixIcon: Icon(Icons.history_rounded),
                     ),
                   ),
                   const SizedBox(height: 12),
 
                   // Clinic / Hospital Affiliation
-                  Text('Clinic / Hospital Affiliation:', style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+                  Text(tr('Clinic / Hospital Affiliation:'), style: AppStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   TextField(
                     controller: affilCtrl,
-                    decoration: const InputDecoration(
-                      hintText: 'Enter clinic or hospital name',
+                    decoration: InputDecoration(
+                      hintText: tr('Enter clinic or hospital name'),
                       prefixIcon: Icon(Icons.local_hospital_outlined),
                     ),
                   ),
@@ -179,7 +180,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
             actions: [
               TextButton(
                 onPressed: isSaving ? null : () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
+                child: Text(tr('Cancel')),
               ),
               FilledButton(
                 onPressed: isSaving
@@ -199,8 +200,8 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                           Navigator.pop(ctx);
                           if (success) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Doctor profile updated successfully.'),
+                              SnackBar(
+                                content: Text(tr('Doctor profile updated successfully.')),
                                 backgroundColor: AppColors.emeraldSuccess,
                               ),
                             );
@@ -222,7 +223,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
-                    : const Text('Save Changes'),
+                    : Text(tr('Save Changes')),
               ),
             ],
           );
@@ -273,7 +274,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Doctor Clinical Profile', style: AppStyles.heading3.copyWith(fontSize: 16.5)),
+            Text(tr('Doctor Clinical Profile'), style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
               'Reg: $regNumber · ${isVerified ? 'Verified' : (isPending ? 'Pending Review' : (isSuspended ? 'Suspended' : 'Rejected'))}',
               style: AppStyles.bodySmall.copyWith(
@@ -286,7 +287,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Edit Professional Details',
+            tooltip: tr('Edit Professional Details'),
             icon: const Icon(Icons.edit_outlined, color: AppColors.medicalBlue),
             onPressed: () => _showEditProfileDialog(context, profile, d.fullName),
           ),
@@ -390,9 +391,9 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                     // Metrics Row
                     Row(
                       children: [
-                        _DoctorStat(label: 'Experience', value: '$yearsExp Yrs'),
-                        _DoctorStat(label: 'OPD Room', value: d.consultationRoom.split(',').first),
-                        _DoctorStat(label: 'MCI Reg', value: isVerified ? 'Active' : 'Pending'),
+                        _DoctorStat(label: tr('Experience'), value: '$yearsExp Yrs'),
+                        _DoctorStat(label: tr('OPD Room'), value: d.consultationRoom.split(',').first),
+                        _DoctorStat(label: tr('MCI Reg'), value: isVerified ? 'Active' : 'Pending'),
                       ],
                     ),
                   ],
@@ -462,7 +463,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        const Text('Council: ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                        Text(tr('Council: '), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
                         Expanded(
                           child: Text(
                             council,
@@ -474,7 +475,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Text('Registry Status: ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                        Text(tr('Registry Status: '), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
                         Text(
                           isVerified ? 'Council Verified & Active' : 'Verification Under Review',
                           style: TextStyle(
@@ -533,7 +534,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Credentials & Hospital Schedule', style: AppStyles.heading3.copyWith(fontSize: 14.5)),
+                    Text(tr('Credentials & Hospital Schedule'), style: AppStyles.heading3.copyWith(fontSize: 14.5)),
                     const SizedBox(height: 10),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -591,45 +592,45 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
               const SizedBox(height: 20),
 
               // Doctor Settings Actions
-              Text('Consultation Terminal Settings', style: AppStyles.heading3.copyWith(fontSize: 15)),
+              Text(tr('Consultation Terminal Settings'), style: AppStyles.heading3.copyWith(fontSize: 15)),
               const SizedBox(height: 10),
 
               _DoctorMenuTile(
                 icon: Icons.folder_shared_outlined,
-                title: 'Shared Patient Records',
-                subtitle: 'View active 24-hour patient clinical record grants',
+                title: tr('Shared Patient Records'),
+                subtitle: tr('View active 24-hour patient clinical record grants'),
                 onTap: () => context.push(AppRoutes.doctorSharedRecords),
               ),
               const SizedBox(height: 8),
 
               _DoctorMenuTile(
                 icon: Icons.tune_rounded,
-                title: 'Consultation Preferences',
-                subtitle: 'Slot pacing (15 min), auto-queue advance & SOAP view',
+                title: tr('Consultation Preferences'),
+                subtitle: tr('Slot pacing (15 min), auto-queue advance & SOAP view'),
                 onTap: () => context.push(AppRoutes.doctorConsultationPreferences),
               ),
               const SizedBox(height: 8),
 
               _DoctorMenuTile(
                 icon: Icons.notifications_none_rounded,
-                title: 'Clinical Notification Settings',
-                subtitle: 'New token in queue, emergency arrivals & critical lab alerts',
+                title: tr('Clinical Notification Settings'),
+                subtitle: tr('New token in queue, emergency arrivals & critical lab alerts'),
                 onTap: () => context.push(AppRoutes.doctorNotifications),
               ),
               const SizedBox(height: 8),
 
               _DoctorMenuTile(
                 icon: Icons.admin_panel_settings_outlined,
-                title: 'Doctor Account & Hospital Affiliation',
-                subtitle: 'Registration certificate, clinic branding & letterhead',
+                title: tr('Doctor Account & Hospital Affiliation'),
+                subtitle: tr('Registration certificate, clinic branding & letterhead'),
                 onTap: () => context.push(AppRoutes.doctorSettings),
               ),
               const SizedBox(height: 8),
 
               _DoctorMenuTile(
                 icon: Icons.help_outline_rounded,
-                title: 'Doctor Clinical Guide & Support',
-                subtitle: 'Optical scanner troubleshooting & physician helpline',
+                title: tr('Doctor Clinical Guide & Support'),
+                subtitle: tr('Optical scanner troubleshooting & physician helpline'),
                 onTap: () => context.push(AppRoutes.doctorHelp),
               ),
               const SizedBox(height: 16),

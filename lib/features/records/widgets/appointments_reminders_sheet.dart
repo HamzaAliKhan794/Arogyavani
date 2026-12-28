@@ -232,13 +232,13 @@ class _AppointmentsTabState extends ConsumerState<_AppointmentsTab> {
   String _visitTypeLabel(String v) {
     switch (v) {
       case 'follow_up':
-        return 'Follow-Up';
+        return tr('Follow-Up');
       case 'teleconsult':
-        return 'Teleconsult';
+        return tr('Teleconsult');
       case 'lab_test':
-        return 'Lab Test';
+        return tr('Lab Test');
       default:
-        return 'OPD';
+        return tr('OPD');
     }
   }
 
@@ -621,28 +621,28 @@ class _RemindersTabState extends ConsumerState<_RemindersTab> {
   String _freqLabel(String f) {
     switch (f) {
       case 'twice_daily':
-        return 'Twice Daily';
+        return tr('Twice Daily');
       case 'thrice_daily':
-        return 'Thrice Daily';
+        return tr('Thrice Daily');
       case 'weekly':
-        return 'Weekly';
+        return tr('Weekly');
       case 'as_needed':
-        return 'As Needed';
+        return tr('As Needed');
       default:
-        return 'Daily';
+        return tr('Daily');
     }
   }
 
   String _mealLabel(String m) {
     switch (m) {
       case 'before_food':
-        return 'Before Food';
+        return tr('Before Food');
       case 'with_food':
-        return 'With Food';
+        return tr('With Food');
       case 'anytime':
-        return 'Anytime';
+        return tr('Anytime');
       default:
-        return 'After Food';
+        return tr('After Food');
     }
   }
 
@@ -888,7 +888,7 @@ class _RemindersTabState extends ConsumerState<_RemindersTab> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(color: AppColors.emeraldBg, borderRadius: BorderRadius.circular(6)),
-                            child: Text('Taken today at $takenTime', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.emeraldSuccess)),
+                            child: Text('${tr('Taken today at')} $takenTime', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.emeraldSuccess)),
                           ),
                         if (r.notes != null)
                           Text(r.notes!, style: AppStyles.bodySmall.copyWith(fontSize: 11, fontStyle: FontStyle.italic)),

@@ -6,13 +6,16 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_styles.dart';
+import '../../../core/network/api_config.dart';
 import '../../../core/router/app_router.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../clinical_summary/providers/clinical_report_provider.dart';
 import '../../profile/providers/family_profiles_provider.dart';
 import '../../voice_intake/views/clinical_voice_intake_sheet.dart';
 import '../models/medical_record_model.dart';
 import '../providers/appointments_reminders_provider.dart';
 import '../providers/medical_records_provider.dart';
+import '../providers/unified_timeline_provider.dart';
 import 'appointments_reminders_sheet.dart';
 
 enum _TimelineEventType {
@@ -89,6 +92,7 @@ class _TimelineEntry {
 
 /// Chronological unified timeline combining OPD visits, appointments,
 /// AI summaries, lab reports, prescriptions, and uploaded documents.
+/// Hydrates directly from `GET /api/v1/patient/timeline` in real-auth mode.
 class UnifiedTimelineView extends ConsumerStatefulWidget {
   final String searchQuery;
   final ValueChanged<LabReport>? onOpenLab;
@@ -121,8 +125,66 @@ class _UnifiedTimelineViewState extends ConsumerState<UnifiedTimelineView> {
     return DateFormat('dd MMM yyyy').format(dt);
   }
 
+  _TimelineEventType _typeFromString(String raw) {
+    switch (raw) {
+      case 'appointment':
+        return _TimelineEventType.appointment;
+      case 'opd_visit':
+        return _TimelineEventType.opdVisit;
+      case 'ai_summary':
+        return _TimelineEventType.aiSummary;
+      case 'lab_report':
+        return _TimelineEventType.labReport;
+      case 'prescription':
+        return _TimelineEventType.prescription;
+      default:
+        return _TimelineEventType.document;
+    }
+  }
+
+  String _statusDisplay(String raw) {
+    switch (raw.toLowerCase()) {
+      case 'scheduled':
+        return tr('Scheduled');
+      case 'checked_in':
+        return tr('Checked In');
+      case 'completed':
+        return tr('Completed');
+      case 'cancelled':
+        return tr('Cancelled');
+      case 'active':
+        return tr('Active');
+      case 'ai_draft':
+        return tr('AI Draft');
+      case 'doctor_reviewed':
+        return tr('Reviewed');
+      case 'finalized':
+        return tr('Finalized');
+      case 'unreviewed':
+      case 'unreviewed_extraction':
+        return tr('Review Needed');
+      case 'verified':
+        return tr('Verified');
+      case 'in_progress':
+        return tr('Waiting');
+      default:
+        return raw.replaceAll('_', ' ');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final authState = ref.watch(authProvider);
+    final isRealAuth = !ApiConfig.isMockAuthEnabled && authState.isAuthenticated;
+    final cloudState = ref.watch(unifiedTimelineProvider);
+
+    // Ensure initial cloud fetch fires once when authenticated
+    if (isRealAuth && !cloudState.hasLoaded && !cloudState.isLoading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(unifiedTimelineProvider.notifier).loadTimeline();
+      });
+    }
+
     final records = ref.watch(medicalRecordsProvider);
     final apptState = ref.watch(appointmentsRemindersProvider);
     final report = ref.watch(clinicalReportProvider).currentReport;
@@ -131,9 +193,86 @@ class _UnifiedTimelineViewState extends ConsumerState<UnifiedTimelineView> {
     final activeMember = famState.activeMember;
 
     final entries = <_TimelineEntry>[];
+    final cloudRecordIds = <String>{};
 
-    // 1. Appointments
+    // 0. Hydrate server-side events from GET /api/v1/patient/timeline in real-auth mode
+    if (isRealAuth) {
+      for (final ev in cloudState.events) {
+        final recId = ev.recordId;
+        if (recId != null) {
+          cloudRecordIds.add('${ev.eventType}:$recId');
+        }
+        final eventType = _typeFromString(ev.eventType);
+        VoidCallback? onTap;
+        switch (eventType) {
+          case _TimelineEventType.aiSummary:
+            onTap = () {
+              final target = (recId != null && recId.isNotEmpty)
+                  ? '${AppRoutes.clinicalReport}?summary_id=$recId'
+                  : AppRoutes.clinicalReport;
+              context.push(target);
+            };
+            break;
+          case _TimelineEventType.opdVisit:
+            onTap = () => context.push(AppRoutes.clinicalReport);
+            break;
+          case _TimelineEventType.appointment:
+            onTap = () => showAppointmentsRemindersSheet(context, initialTab: 0);
+            break;
+          case _TimelineEventType.labReport:
+            onTap = () {
+              final match = records.labReports.where((l) => l.id == recId);
+              if (match.isNotEmpty && widget.onOpenLab != null) {
+                widget.onOpenLab!(match.first);
+              } else {
+                context.push(AppRoutes.labReports);
+              }
+            };
+            break;
+          case _TimelineEventType.prescription:
+            onTap = () {
+              final match = records.prescriptions.where((p) => p.id == recId);
+              if (match.isNotEmpty && widget.onOpenRx != null) {
+                widget.onOpenRx!(match.first);
+              } else {
+                context.push(AppRoutes.prescriptionRecords);
+              }
+            };
+            break;
+          case _TimelineEventType.document:
+            onTap = () {
+              final match = records.uploadedDocuments.where((d) => d.id == recId);
+              if (match.isNotEmpty && widget.onOpenDoc != null) {
+                widget.onOpenDoc!(match.first);
+              } else {
+                ref.read(medicalRecordsProvider.notifier).setSelectedCategory('Uploaded Docs');
+              }
+            };
+            break;
+        }
+
+        final metaTime = ev.metadata['appointment_time']?.toString();
+        entries.add(
+          _TimelineEntry(
+            id: 'cloud-${ev.id}',
+            type: eventType,
+            timestamp: ev.timestamp,
+            title: ev.title,
+            subtitle: ev.subtitle,
+            badge: tr(ev.badge),
+            status: _statusDisplay(ev.status),
+            displayTime: (metaTime != null && metaTime.isNotEmpty) ? metaTime : null,
+            isFlagged: ev.isFlagged,
+            familyMemberId: ev.familyMemberId,
+            onTap: onTap,
+          ),
+        );
+      }
+    }
+
+    // 1. Appointments (skip if already hydrated from cloud)
     for (final a in apptState.appointments) {
+      if (cloudRecordIds.contains('appointment:${a.id}')) continue;
       entries.add(
         _TimelineEntry(
           id: 'appt-${a.id}',
@@ -152,8 +291,9 @@ class _UnifiedTimelineViewState extends ConsumerState<UnifiedTimelineView> {
       );
     }
 
-    // 2. OPD Visits
+    // 2. OPD Visits (skip if already hydrated from cloud)
     for (final v in records.opdVisits) {
+      if (cloudRecordIds.contains('opd_visit:${v.id}')) continue;
       entries.add(
         _TimelineEntry(
           id: 'visit-${v.id}',
@@ -168,10 +308,11 @@ class _UnifiedTimelineViewState extends ConsumerState<UnifiedTimelineView> {
       );
     }
 
-    // 3. Real AI Clinical Summary (skip default placeholder template!)
+    // 3. Real AI Clinical Summary (skip placeholder template & avoid duplicating cloud summaries)
     final isPlaceholder = report.patientSpokenName == 'Live Patient' &&
         report.tokenNumber == 'Live Voice Intake';
-    if (!isPlaceholder) {
+    final hasCloudSummary = cloudState.events.any((e) => e.eventType == 'ai_summary');
+    if (!isPlaceholder && !hasCloudSummary) {
       entries.add(
         _TimelineEntry(
           id: 'summary-${report.tokenNumber}',
@@ -188,8 +329,9 @@ class _UnifiedTimelineViewState extends ConsumerState<UnifiedTimelineView> {
       );
     }
 
-    // 4. Lab Reports
+    // 4. Lab Reports (skip if already hydrated from cloud)
     for (final lab in records.labReports) {
+      if (cloudRecordIds.contains('lab_report:${lab.id}')) continue;
       final hasAbnormal = lab.parameters.any((p) => p.isAbnormal);
       entries.add(
         _TimelineEntry(
@@ -206,8 +348,9 @@ class _UnifiedTimelineViewState extends ConsumerState<UnifiedTimelineView> {
       );
     }
 
-    // 5. Prescriptions
+    // 5. Prescriptions (skip if already hydrated from cloud)
     for (final rx in records.prescriptions) {
+      if (cloudRecordIds.contains('prescription:${rx.id}')) continue;
       entries.add(
         _TimelineEntry(
           id: 'rx-${rx.id}',
@@ -222,8 +365,9 @@ class _UnifiedTimelineViewState extends ConsumerState<UnifiedTimelineView> {
       );
     }
 
-    // 6. Uploaded Documents
+    // 6. Uploaded Documents (skip if already hydrated from cloud)
     for (final doc in records.uploadedDocuments) {
+      if (cloudRecordIds.contains('document:${doc.id}')) continue;
       entries.add(
         _TimelineEntry(
           id: 'doc-${doc.id}',
@@ -270,6 +414,66 @@ class _UnifiedTimelineViewState extends ConsumerState<UnifiedTimelineView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Real-auth cloud timeline sync status strip
+        if (isRealAuth)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: cloudState.error != null ? const Color(0xFFFFFBEB) : const Color(0xFFF0FDF4),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: cloudState.error != null ? const Color(0xFFF59E0B) : const Color(0xFFBBF7D0),
+              ),
+            ),
+            child: Row(
+              children: [
+                if (cloudState.isLoading)
+                  const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.emeraldSuccess),
+                  )
+                else
+                  Icon(
+                    cloudState.error != null ? Icons.cloud_off_rounded : Icons.cloud_done_rounded,
+                    size: 16,
+                    color: cloudState.error != null ? const Color(0xFFD97706) : AppColors.emeraldSuccess,
+                  ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    cloudState.isLoading
+                        ? tr('Syncing timeline...')
+                        : (cloudState.error != null
+                            ? tr(cloudState.error!)
+                            : '${tr('Synced with Cloud')}${cloudState.lastSyncedAt != null ? ' · ${DateFormat('hh:mm a').format(cloudState.lastSyncedAt!)}' : ''}'),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: cloudState.error != null ? const Color(0xFF92400E) : AppColors.emeraldSuccess,
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: cloudState.isLoading
+                      ? null
+                      : () => ref.read(unifiedTimelineProvider.notifier).loadTimeline(),
+                  icon: const Icon(Icons.refresh_rounded, size: 15),
+                  label: Text(
+                    cloudState.error != null ? tr('Retry') : tr('Refresh'),
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                  ),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    minimumSize: const Size(0, 28),
+                    foregroundColor: cloudState.error != null ? const Color(0xFFB45309) : AppColors.emeraldSuccess,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
         if (activeMember != null)
           Container(
             margin: const EdgeInsets.only(bottom: 10),
@@ -302,7 +506,12 @@ class _UnifiedTimelineViewState extends ConsumerState<UnifiedTimelineView> {
         ),
         const SizedBox(height: 14),
 
-        if (filtered.isEmpty)
+        if (isRealAuth && cloudState.isLoading && filtered.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (filtered.isEmpty)
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
@@ -567,6 +776,7 @@ class _FilterChip extends StatelessWidget {
         selected: isSelected,
         onSelected: (_) => onTap(value),
         selectedColor: AppColors.primaryTeal.withValues(alpha: 0.16),
+        checkmarkColor: AppColors.primaryTeal,
         labelStyle: TextStyle(
           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
           color: isSelected ? AppColors.primaryTeal : AppColors.textSecondary,

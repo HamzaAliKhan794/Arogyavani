@@ -623,19 +623,19 @@ class _FamilyMemberFormSheetState extends ConsumerState<_FamilyMemberFormSheet> 
   String _relLabel(String code) {
     switch (code) {
       case 'mother':
-        return 'Mother';
+        return tr('Mother');
       case 'father':
-        return 'Father';
+        return tr('Father');
       case 'spouse':
-        return 'Spouse';
+        return tr('Spouse');
       case 'child':
-        return 'Child';
+        return tr('Child');
       case 'sibling':
-        return 'Sibling';
+        return tr('Sibling');
       case 'grandparent':
-        return 'Grandparent';
+        return tr('Grandparent');
       default:
-        return 'Other';
+        return tr('Other');
     }
   }
 
@@ -803,11 +803,11 @@ class _FamilyMemberFormSheetState extends ConsumerState<_FamilyMemberFormSheet> 
                         child: DropdownButtonFormField<String>(
                           initialValue: _gender,
                           decoration: InputDecoration(labelText: tr('Gender')),
-                          items: const [
-                            DropdownMenuItem(value: 'female', child: Text('Female')),
-                            DropdownMenuItem(value: 'male', child: Text('Male')),
-                            DropdownMenuItem(value: 'other', child: Text('Other')),
-                            DropdownMenuItem(value: 'undisclosed', child: Text('Undisclosed')),
+                          items: [
+                            DropdownMenuItem(value: 'female', child: Text(tr('Female'))),
+                            DropdownMenuItem(value: 'male', child: Text(tr('Male'))),
+                            DropdownMenuItem(value: 'other', child: Text(tr('Other'))),
+                            DropdownMenuItem(value: 'undisclosed', child: Text(tr('Undisclosed'))),
                           ],
                           onChanged: (v) {
                             if (v != null) setState(() => _gender = v);

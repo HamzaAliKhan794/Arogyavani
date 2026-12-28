@@ -13,6 +13,7 @@ import '../../profile/providers/profile_provider.dart';
 import '../models/medical_record_model.dart';
 import '../providers/appointments_reminders_provider.dart';
 import '../providers/medical_records_provider.dart';
+import '../providers/unified_timeline_provider.dart';
 import '../widgets/appointments_reminders_sheet.dart';
 import '../widgets/document_item_card.dart';
 import '../widgets/lab_report_card.dart';
@@ -44,12 +45,16 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
 
     // Calculate category counts
     final apptCount = ref.watch(appointmentsRemindersProvider).appointments.length;
+    final cloudTimelineCount = ref.watch(unifiedTimelineProvider).events.length;
     final totalRecordsCount = state.opdVisits.length +
         state.labReports.length +
         state.prescriptions.length +
         state.uploadedDocuments.length;
+    final timelineCount = cloudTimelineCount > (totalRecordsCount + apptCount)
+        ? cloudTimelineCount
+        : (totalRecordsCount + apptCount);
     final Map<String, int> counts = <String, int>{
-      'Timeline': totalRecordsCount + apptCount,
+      'Timeline': timelineCount,
       'All': totalRecordsCount,
       'OPD Visits': state.opdVisits.length,
       'Lab Reports': state.labReports.length,

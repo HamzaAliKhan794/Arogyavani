@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_config.dart';
 import '../../../core/utils/local_storage_bridge.dart';
@@ -68,38 +69,38 @@ class FamilyMember {
   String get relationshipLabel {
     switch (relationshipType) {
       case 'mother':
-        return 'Mother';
+        return tr('Mother');
       case 'father':
-        return 'Father';
+        return tr('Father');
       case 'spouse':
-        return 'Spouse';
+        return tr('Spouse');
       case 'child':
-        return 'Child';
+        return tr('Child');
       case 'sibling':
-        return 'Sibling';
+        return tr('Sibling');
       case 'grandparent':
-        return 'Grandparent';
+        return tr('Grandparent');
       default:
-        return 'Family Member';
+        return tr('Family Member');
     }
   }
 
   String get genderLabel {
     switch (gender) {
       case 'male':
-        return 'Male';
+        return tr('Male');
       case 'female':
-        return 'Female';
+        return tr('Female');
       case 'undisclosed':
-        return 'Undisclosed';
+        return tr('Undisclosed');
       default:
-        return 'Other';
+        return tr('Other');
     }
   }
 
   String get shortSummary {
     final parts = <String>[];
-    if (age != null) parts.add('$age yrs');
+    if (age != null) parts.add('$age ${tr('yrs')}');
     if (gender != 'other' && gender != 'undisclosed') parts.add(genderLabel);
     if (bloodGroup != null && bloodGroup!.isNotEmpty) parts.add(bloodGroup!);
     return parts.isEmpty ? relationshipLabel : parts.join(' · ');

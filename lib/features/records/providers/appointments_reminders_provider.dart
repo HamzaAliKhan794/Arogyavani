@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_config.dart';
 import '../../../core/utils/local_storage_bridge.dart';
@@ -48,26 +49,26 @@ class AppointmentModel {
   String get visitTypeLabel {
     switch (visitType) {
       case 'follow_up':
-        return 'Follow-Up';
+        return tr('Follow-Up');
       case 'teleconsult':
-        return 'Teleconsult';
+        return tr('Teleconsult');
       case 'lab_test':
-        return 'Lab Test';
+        return tr('Lab Test');
       default:
-        return 'OPD Visit';
+        return tr('OPD Visit');
     }
   }
 
   String get statusLabel {
     switch (status) {
       case 'checked_in':
-        return 'Checked In';
+        return tr('Checked In');
       case 'completed':
-        return 'Completed';
+        return tr('Completed');
       case 'cancelled':
-        return 'Cancelled';
+        return tr('Cancelled');
       default:
-        return 'Scheduled';
+        return tr('Scheduled');
     }
   }
 
@@ -176,28 +177,28 @@ class MedicineReminderModel {
   String get frequencyLabel {
     switch (frequency) {
       case 'twice_daily':
-        return 'Twice Daily';
+        return tr('Twice Daily');
       case 'thrice_daily':
-        return 'Thrice Daily';
+        return tr('Thrice Daily');
       case 'weekly':
-        return 'Weekly';
+        return tr('Weekly');
       case 'as_needed':
-        return 'As Needed';
+        return tr('As Needed');
       default:
-        return 'Daily';
+        return tr('Daily');
     }
   }
 
   String get mealTimingLabel {
     switch (mealTiming) {
       case 'before_food':
-        return 'Before Food';
+        return tr('Before Food');
       case 'with_food':
-        return 'With Food';
+        return tr('With Food');
       case 'anytime':
-        return 'Anytime';
+        return tr('Anytime');
       default:
-        return 'After Food';
+        return tr('After Food');
     }
   }
 

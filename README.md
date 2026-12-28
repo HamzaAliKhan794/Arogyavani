@@ -8,17 +8,20 @@ A modern, ABDM-aligned cross-platform healthcare application built with **Flutte
 ## 🌟 Key Capabilities
 
 ### 🩺 Patient Journey
-- **Multilingual Clinical Voice Intake**: Speaks naturally in Hindi, English, or regional Indian languages; features real-time audio waveform visualization and preview playback.
-- **AI Medical Scribe**: Automated pipeline simulation (Faster-Whisper Speech-to-Text & clinical structuring) formatting Chief Complaints, History of Present Illness (HPI), and Provisional Assessments.
-- **Doctor-Ready Clinical Summary**: Clean, structured physician-grade report with provisional clinical plans and expandable spoken transcripts.
-- **Encrypted Health Records Vault**: Categorized repository for OPD visits, diagnostic lab reports with out-of-range panic indicators, and digital prescription slips.
-- **Clinical Document Upload**: Camera / Gallery / Files picker interface with automated metadata tagging and document categorization.
-- **Time-Limited Doctor Access Pass**: 15-minute countdown QR code (`qr_flutter`) with single-session backup PIN (`AV-4892`) and instant revocation controls.
-- **ABDM Digital Health Profile**: Verified ABHA ID card (`91-8842-1920-4921`) with one-tap clipboard copy, vitals row, emergency contact, and privacy consent management.
+- **Multilingual Clinical Voice Intake**: Speaks naturally in **10 Indian languages** (English, Hindi, Gujarati, Bengali, Marathi, Kannada, Malayalam, Punjabi, Tamil, Telugu) with real-time audio waveform visualization, preview playback, and matching BCP-47 speech codes. Full UI localization (**769–772 translated keys per language** via `tr(...)` and `app_translations_map.dart`), preserving `MediAssist` and clinical acronyms.
+- **AI Medical Scribe**: Powered by Google Gemini (`gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` fallback) for multilingual speech-to-text and clinical structuring of Chief Complaints, History of Present Illness (HPI), and Provisional Assessments.
+- **Doctor-Ready Clinical Summary**: Clean, structured physician-grade report with provisional clinical plans, merged OCR records, active proxy family member / allergy callouts, and expandable spoken transcripts.
+- **Unified Records Timeline & Encrypted Health Vault**: Default `Timeline` tab in `/records` chronologically combining OPD visits, appointments, AI summaries, diagnostic lab reports with out-of-range panic indicators, digital prescriptions, and uploaded documents. Directly hydrates from `GET /api/v1/patient/timeline` in real-auth mode with sync status, refresh, retry, and cross-device deduplication.
+- **Clinical Document Upload & Vision OCR**: Camera / Gallery / Files picker uploading to private Supabase Storage (in cloud mode) with Gemini Vision OCR extraction that merges medications and lab parameters into clinical summaries.
+- **Family Profiles (Proxy Accounts)**: Header profile switcher pill and `/patient/profile` management card to add, edit, delete, and switch between `Self` and family members (`Mother`, `Father`, `Spouse`, `Child`, `Sibling`, `Grandparent`, `Other`) with an amber proxy safety banner displaying active allergies and one-tap `Switch to Self`.
+- **Appointments & Medicine Reminders**: Tabbed **Appointments | Reminders** sheet (accessible from `Explore MediAssist` → `Reminders` or `/records`) synced to Supabase DB in real-auth mode and `localStorage` in showcase mode — featuring Upcoming vs. Past grouping, visit-type/frequency/meal-timing chips, date/time pickers, pause/resume toggles, one-tap `Mark Taken` (`Taken today at HH:MM`), and structured reminder creation directly from Prescriptions.
+- **Explore MediAssist Services**: Saved physician directory (`Find Doctors`), live GPS nearby hospitals (`OpenStreetMap`), government health schemes with quick PM-JAY eligibility check, one-tap Emergency SOS (`108` / `112` / `1075` / `102` + emergency contact), and Gemini-backed AI Health Assistant (`/api/gemini-chat`).
+- **Time-Limited Doctor Access Pass**: 15-minute countdown QR code (`qr_flutter`) with dynamic single-session PIN (`AV-XXXX`), single-active-grant enforcement, live access audit log, and instant revocation controls.
+- **ABDM Digital Health Profile & DPDP Privacy**: Copyable ABHA ID card, vitals row (gracefully displaying `—` when unset), emergency contact, expandable DPDP Act 2023 privacy notice, JSON health archive export, and account/local erasure controls.
 
 ### 👨‍⚕️ Clinician Terminal Journey
-- **Doctor Consultation Hub**: Dedicated dashboard for Dr. Rajesh Sharma, MD, with live OPD queue management and consultation token counters.
-- **Doctor QR Optical Scanner**: Viewfinder with animated laser line, torch toggle, camera scan simulation, manual access PIN fallback, and decrypted single-session consultation modal.
+- **Doctor Consultation Hub**: Clean-slate live OPD queue (no hardcoded demo patient records) surfacing voice intakes and uploaded OCR prescriptions/labs, plus consultation token counters and Clinic Pilot Metrics.
+- **Doctor QR Optical Scanner & Phone + OTP Lookup**: Live webcam QR scanning (with `jsQR` Safari/Firefox fallback), dynamic PIN verification (rejecting revoked/expired passes), Phone + OTP lookup API wiring in real-auth mode, and decrypted single-session consultation modal.
 - **Terminal Preferences**: Configurable consultation slot pacing (10 / 15 / 20 min), auto-expand SOAP summary toggles, and emergency triage prioritization.
 - **Clinical Escalation Alerts**: Dedicated notification switches for critical STAT panic-range lab values and emergency distress arrivals.
 
@@ -28,7 +31,9 @@ A modern, ABDM-aligned cross-platform healthcare application built with **Flutte
 
 - **Framework**: Flutter 3.x & Dart 3.x (Web, Android, iOS, Desktop)
 - **State Management**: Flutter Riverpod 3.x (`Notifier` & `NotifierProvider`)
-- **Navigation & Routing**: `go_router` 14.x with strict patient/doctor route separation
+- **Navigation & Routing**: `go_router` 14.x with strict role-aware patient/doctor route separation
+- **Networking & Dual-Mode Sync**: `dio` (with auth, request ID & PII-sanitized logging interceptors) syncing with FastAPI/Supabase when `USE_MOCK_AUTH=false`, with browser `localStorage` fallback when `USE_MOCK_AUTH=true`
+- **Localization**: Static 9-Indian-language dictionary (`app_translations_map.dart`, 769–772 keys/language) + global `tr(...)` helper
 - **Design System**:
   - Primary Clinical Teal: `#0B5D6E`
   - Medical Blue: `#1A73E8`
@@ -36,8 +41,9 @@ A modern, ABDM-aligned cross-platform healthcare application built with **Flutte
   - Warning Amber: `#D97706`
   - Coral Error / Emergency: `#DC2626`
   - Clean Off-White Surface: `#F8FAFC`
-- **QR Generation**: `qr_flutter`
+- **QR Generation & Scanning**: `qr_flutter`, Web camera + `jsQR` fallback
 - **Date Formatting**: `intl`
+- **Web Server Proxy**: `web_server.js` (serves `build/web` and proxies `/api/gemini-chat`)
 
 ---
 
@@ -49,13 +55,13 @@ A modern, ABDM-aligned cross-platform healthcare application built with **Flutte
   [Role Selection (/role-selection)]
    ├── Patient Pathway
    │     ├── Patient Portal (/patient-portal)
-   │     ├── Phone Authentication (/phone-auth)
+   │     ├── Phone Authentication (/phone-auth?mode=signin|signup)
    │     ├── OTP Verification (/otp-verification)
    │     └── Patient Dashboard (/patient-dashboard)
    │           ├── Clinical Voice Intake (Modal Sheet)
    │           ├── AI Scribe Processing (/ai-scribe)
-   │           ├── Doctor-Ready Clinical Report (/clinical-report)
-   │           ├── Medical Records Vault (/records)
+   │           ├── Doctor-Ready Clinical Report (/clinical-report?summary_id=<uuid>)
+   │           ├── Medical Records Vault (/records — Unified Timeline default)
    │           │     ├── OPD Visits History (/records/opd-visits)
    │           │     ├── Diagnostic Lab Reports (/records/lab-reports)
    │           │     ├── Digital Prescriptions (/records/prescriptions)
@@ -120,6 +126,11 @@ flutter pub get
 # Run on Chrome / Web
 flutter run -d chrome
 
+# Or build & serve the web bundle (USE_MOCK_AUTH=true for localStorage showcase, false for live Supabase cloud sync)
+flutter build web --dart-define=USE_MOCK_AUTH=true --dart-define=SUPABASE_URL=<url> --dart-define=SUPABASE_ANON_KEY=<key> --dart-define=API_BASE_URL=http://localhost:8000
+Remove-Item -Path build\web\flutter_service_worker.js -ErrorAction SilentlyContinue
+node web_server.js
+
 # Or run on connected mobile device / emulator
 flutter run
 ```
@@ -128,30 +139,3 @@ flutter run
 
 ## 🔒 Security & Privacy Notice
 All patient and doctor records included in this repository are **fictional archetypes** designed for clinical evaluation. No real personal health information (PHI) or live ABDM production keys are contained in this codebase.
-
----
-
-## ✨ Recent Updates (Phase 2, 10-Language Support & Cloud Sync)
-
-The original README content above is preserved as written. The following additions and updates have been implemented since then:
-
-### Phase 2 Features
-- **Family Profiles (Proxy Accounts)**: Header switcher pill, amber proxy safety banner (with allergies & one-tap `Switch to Self`), Family Profiles management card on `/patient/profile`, and proxy reflection in the clinical report and doctor QR modal (`family_profiles_provider.dart`, `family_profile_switcher.dart`).
-- **Appointments & Medicine Reminders**: Tabbed **Appointments | Reminders** sheet (`Explore MediAssist` → `Reminders` or calendar icon in `/records`) with Upcoming vs. Past grouping, visit-type/frequency/meal-timing chips, date/time pickers, active/pause switch, one-tap `Mark Taken` (`Taken today at HH:MM`), and structured reminder creation from Prescriptions (`appointments_reminders_provider.dart`, `appointments_reminders_sheet.dart`).
-- **Unified Records Timeline (`/records`)**: Default `Timeline` tab chronologically grouping appointments, OPD visits, real AI summaries, lab reports (highlighting abnormal labs), prescriptions, and uploaded documents with a vertical rail and filter chips. In real-auth mode (`USE_MOCK_AUTH=false`), directly hydrates from `GET /api/v1/patient/timeline` with a cloud sync status strip, manual refresh, error retry, deduplication, and `?summary_id=` navigation (`unified_timeline_provider.dart`, `unified_timeline_view.dart`).
-
-### Localization, Workflow & Security Additions
-- **10 Indian Languages (Complete UI Coverage)**: English + 9 Indian languages (`bn`, `gu`, `hi`, `kn`, `ml`, `mr`, `pa`, `ta`, `te`) via `tr(...)` and `lib/core/constants/app_translations_map.dart` (**769–772 translated keys per language**, including Phase 2 labels, enum/status tags, `ABHA Ready`, `Health Vault`, `Records`, `Step X of Y`, `Allergy:`, and transient snackbars). Brand name `MediAssist` and acronyms stay preserved.
-- **Role Selection & Auth Flow**: App opens on Role Selection (`/role-selection`) with distinct **Sign In** (`/phone-auth?mode=signin`) and **Create New Account** (`/phone-auth?mode=signup`) screens.
-- **Doctor Portal & Explore Services**: Clean-slate OPD queue (no hardcoded demo patient records), dynamic QR/PIN (`AV-XXXX`), `jsQR` webcam QR fallback, Phone + OTP fallback wiring, Clinic Pilot Metrics, DPDP Privacy Notice / JSON export / erasure controls (`/settings/privacy`), and interactive Explore MediAssist modals (Find Doctors, GPS Nearby Hospitals, Govt Health Schemes, Emergency SOS, AI Health Assistant).
-- **Dual-Mode Persistence & Web Build**: Uses real FastAPI/Supabase sync when `USE_MOCK_AUTH=false`, and persists seamlessly in browser `localStorage` when `USE_MOCK_AUTH=true`. Build and serve locally via:
-  ```powershell
-  flutter build web --dart-define=USE_MOCK_AUTH=true --dart-define=SUPABASE_URL=<url> --dart-define=SUPABASE_ANON_KEY=<key> --dart-define=API_BASE_URL=http://localhost:8000
-  Remove-Item -Path build\web\flutter_service_worker.js -ErrorAction SilentlyContinue
-  node web_server.js
-  ```
-
-### Remaining External Steps Before Public Launch
-- Enable Phone Auth in Supabase Dashboard and rebuild with `--dart-define=USE_MOCK_AUTH=false`.
-- Deploy on HTTPS (or ship Android APK) so mobile mic, GPS, and live camera QR work outside `localhost`.
-- Rotate shared keys, run 5+ real-device phone audio tests + doctor clinical review of sample summaries, and add ABDM/ABHA sandbox credentials (`sandbox.abdm.gov.in`).

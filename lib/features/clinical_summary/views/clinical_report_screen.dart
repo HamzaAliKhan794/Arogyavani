@@ -13,6 +13,7 @@ import '../../auth/data/fake_auth_remote_data_source.dart';
 import '../../auth/models/user_role.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
+import '../../profile/providers/family_profiles_provider.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../../records/models/medical_record_model.dart';
 import '../../records/providers/medical_records_provider.dart';
@@ -1029,31 +1030,54 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
 
   Widget _buildPatientInfoBanner(ClinicalReportModel report) {
     final p = ref.watch(profileProvider).effectivePatientProfile;
-    final displayName = (report.patientSpokenName != 'Live Patient' && report.patientSpokenName.isNotEmpty)
-        ? report.patientSpokenName
-        : (p.fullName.isNotEmpty ? p.fullName : 'Patient');
-    final ageLabel = p.age > 0 ? '${p.age} yrs' : 'Age N/A';
+    final activeMember = ref.watch(familyProfilesProvider).activeMember;
+
+    final isProxy = activeMember != null;
+    final displayName = isProxy
+        ? '${activeMember.fullName} (${activeMember.relationshipLabel})'
+        : ((report.patientSpokenName != 'Live Patient' && report.patientSpokenName.isNotEmpty)
+            ? report.patientSpokenName
+            : (p.fullName.isNotEmpty ? p.fullName : 'Patient'));
+    final genderLabel = isProxy ? activeMember.genderLabel : p.gender;
+    final ageLabel = isProxy
+        ? (activeMember.age != null ? '${activeMember.age} yrs' : 'Age N/A')
+        : (p.age > 0 ? '${p.age} yrs' : 'Age N/A');
+    final bloodLabel = isProxy
+        ? (activeMember.bloodGroup ?? 'N/A')
+        : (p.bloodGroup.isNotEmpty ? p.bloodGroup : 'N/A');
     final phoneLabel = p.mobileNumber.isNotEmpty ? p.mobileNumber : 'Phone not set';
-    final abhaLabel = p.abhaId.isNotEmpty ? p.abhaId : 'ABHA not linked';
+    final abhaLabel = isProxy
+        ? (activeMember.abhaNumber ?? 'Proxy Profile')
+        : (p.abhaId.isNotEmpty ? p.abhaId : 'ABHA not linked');
+    final allergyBanner = isProxy && activeMember.allergies != null && activeMember.allergies!.isNotEmpty
+        ? activeMember.allergies!
+        : null;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardSurface,
+        color: isProxy ? const Color(0xFFFFFBEB) : AppColors.cardSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.borderSubtle, width: 1.2),
+        border: Border.all(
+          color: isProxy ? const Color(0xFFF59E0B) : AppColors.borderSubtle,
+          width: 1.2,
+        ),
         boxShadow: AppStyles.cardShadow,
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 22,
-            backgroundColor: AppColors.medicalBlueSoft,
-            child: Text(
-              displayName.isNotEmpty ? displayName[0].toUpperCase() : 'P',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.medicalBlue),
-            ),
+            backgroundColor: isProxy
+                ? activeMember.accentColor.withValues(alpha: 0.14)
+                : AppColors.medicalBlueSoft,
+            child: isProxy
+                ? Icon(activeMember.icon, color: activeMember.accentColor, size: 22)
+                : Text(
+                    displayName.isNotEmpty ? displayName[0].toUpperCase() : 'P',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.medicalBlue),
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1066,7 +1090,7 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${p.gender} · $ageLabel · Blood: ${p.bloodGroup}',
+                  '$genderLabel · $ageLabel · Blood: $bloodLabel',
                   style: AppStyles.bodySmall.copyWith(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),
@@ -1074,6 +1098,13 @@ class _ClinicalReportScreenState extends ConsumerState<ClinicalReportScreen> {
                   '$phoneLabel · $abhaLabel',
                   style: AppStyles.bodySmall.copyWith(fontSize: 11.5, color: AppColors.textMuted),
                 ),
+                if (allergyBanner != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Allergies: $allergyBanner',
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.coralError),
+                  ),
+                ],
               ],
             ),
           ),

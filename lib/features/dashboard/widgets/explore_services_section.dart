@@ -85,14 +85,15 @@ class ExploreServicesSection extends StatelessWidget {
             const Divider(height: 1, color: AppColors.borderSubtle),
             Padding(
               padding: const EdgeInsets.all(16),
-              child: GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 10,
-                childAspectRatio: 0.95,
-                children: [
+              child: LayoutBuilder(
+                builder: (context, constraints) => GridView.count(
+                  crossAxisCount: constraints.maxWidth > 720 ? 6 : 3,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: constraints.maxWidth > 720 ? 1.15 : 0.95,
+                  children: [
                   _ServiceTile(
                     title: tr('Find Doctors'),
                     icon: Icons.local_hospital_outlined,
@@ -135,7 +136,8 @@ class ExploreServicesSection extends StatelessWidget {
                     iconColor: const Color(0xFF7C3AED),
                     onTap: () => onServiceTap('AI Assistant'),
                   ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],

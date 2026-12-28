@@ -5,9 +5,12 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../../core/router/app_router.dart';
+import '../../profile/providers/family_profiles_provider.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../models/medical_record_model.dart';
+import '../providers/appointments_reminders_provider.dart';
 import '../providers/medical_records_provider.dart';
+import '../widgets/appointments_reminders_sheet.dart';
 import '../widgets/prescription_card.dart';
 
 class PrescriptionsScreen extends ConsumerWidget {
@@ -66,15 +69,40 @@ class PrescriptionsScreen extends ConsumerWidget {
             return PrescriptionCard(
               prescription: p,
               onViewDetails: () => _showRxDetails(context, p),
-              onSetReminder: () {
+              onSetReminder: () async {
+                if (p.medications.isEmpty) return;
                 final med = p.medications.first;
-                final label = '${med.name} · ${med.frequency} (${p.doctorName})';
-                ref.read(medicalRecordsProvider.notifier).addReminder(label);
+                final freqRaw = med.frequency.toLowerCase();
+                final mappedFreq = freqRaw.contains('twice') || freqRaw.contains('bd') || freqRaw.contains('1-0-1')
+                    ? 'twice_daily'
+                    : (freqRaw.contains('thrice') || freqRaw.contains('tds') || freqRaw.contains('1-1-1')
+                        ? 'thrice_daily'
+                        : 'daily');
+                final instrRaw = med.instructions.toLowerCase();
+                final mappedMeal = instrRaw.contains('before')
+                    ? 'before_food'
+                    : (instrRaw.contains('with') ? 'with_food' : 'after_food');
+                final activeMemberId = ref.read(familyProfilesProvider).activeMemberId;
+
+                await ref.read(appointmentsRemindersProvider.notifier).addReminder(
+                      familyMemberId: activeMemberId,
+                      medicineName: med.name,
+                      dosage: med.dosage,
+                      frequency: mappedFreq,
+                      mealTiming: mappedMeal,
+                      notes: 'From ${p.doctorName} · ${med.duration}',
+                    );
+                if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Daily medicine reminder saved for "${med.name}"'),
+                    content: Text('Medicine reminder added for "${med.name}"'),
                     backgroundColor: AppColors.primaryTeal,
-                    duration: const Duration(seconds: 2),
+                    duration: const Duration(seconds: 3),
+                    action: SnackBarAction(
+                      label: tr('View'),
+                      textColor: Colors.white,
+                      onPressed: () => showAppointmentsRemindersSheet(context, initialTab: 1),
+                    ),
                   ),
                 );
               },

@@ -11,6 +11,7 @@ import '../../../core/widgets/global_state_views.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../models/medical_history_model.dart';
 import '../providers/profile_provider.dart';
+import '../widgets/family_profile_switcher.dart';
 
 class PatientProfileScreen extends ConsumerWidget {
   const PatientProfileScreen({super.key});
@@ -181,7 +182,11 @@ class PatientProfileScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                '${p.gender}, ${p.age} yrs · ${p.mobileNumber}',
+                                [
+                                  if (p.gender.trim().isNotEmpty) p.gender.trim(),
+                                  if (p.age > 0) '${p.age} yrs',
+                                ].join(', ') +
+                                    (p.mobileNumber.trim().isNotEmpty ? ' · ${p.mobileNumber.trim()}' : ''),
                                 style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary),
                               ),
                               const SizedBox(height: 6),
@@ -228,10 +233,22 @@ class PatientProfileScreen extends ConsumerWidget {
                     // Vitals Quick Grid
                     Row(
                       children: [
-                        _VitalMetricTile(label: l10n.bloodGroup, value: p.bloodGroup),
-                        _VitalMetricTile(label: tr('Age'), value: '${p.age} Yrs'),
-                        _VitalMetricTile(label: tr('Height'), value: '${p.heightCm.toInt()} cm'),
-                        _VitalMetricTile(label: tr('Weight'), value: '${p.weightKg.toInt()} kg'),
+                        _VitalMetricTile(
+                          label: l10n.bloodGroup,
+                          value: p.bloodGroup.trim().isNotEmpty ? p.bloodGroup : '—',
+                        ),
+                        _VitalMetricTile(
+                          label: tr('Age'),
+                          value: p.age > 0 ? '${p.age} Yrs' : '—',
+                        ),
+                        _VitalMetricTile(
+                          label: tr('Height'),
+                          value: p.heightCm > 0 ? '${p.heightCm.toInt()} cm' : '—',
+                        ),
+                        _VitalMetricTile(
+                          label: tr('Weight'),
+                          value: p.weightKg > 0 ? '${p.weightKg.toInt()} kg' : '—',
+                        ),
                       ],
                     ),
                   ],
@@ -265,7 +282,14 @@ class PatientProfileScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(l10n.emergencyContact, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                          Text('${p.emergencyContactName} · ${p.emergencyContactPhone}', style: AppStyles.bodySmall),
+                          Text(
+                            (p.emergencyContactName.trim().isEmpty && p.emergencyContactPhone.trim().isEmpty)
+                                ? tr('Not set — add via Edit Personal Info')
+                                : [p.emergencyContactName.trim(), p.emergencyContactPhone.trim()]
+                                    .where((s) => s.isNotEmpty)
+                                    .join(' · '),
+                            style: AppStyles.bodySmall,
+                          ),
                         ],
                       ),
                     ),
@@ -382,6 +406,10 @@ class PatientProfileScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
+
+              // Family Profiles (Proxy Accounts) Management Card
+              const FamilyProfilesCard(),
               const SizedBox(height: 20),
 
               // Menu Settings Section

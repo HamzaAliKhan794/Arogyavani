@@ -8,6 +8,7 @@ import '../../../core/router/app_router.dart';
 import '../../clinical_summary/providers/clinical_report_provider.dart';
 import '../../doctor/models/doctor_models.dart';
 import '../../doctor/providers/doctor_provider.dart';
+import '../../profile/providers/family_profiles_provider.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../models/medical_record_model.dart';
 import '../providers/medical_records_provider.dart';
@@ -285,13 +286,20 @@ class _DoctorQrScannerScreenState extends ConsumerState<DoctorQrScannerScreen> {
           final rxs = recordsState.prescriptions;
 
           final profileMap = detail?.patientProfile;
+          final activeMember = ref.watch(familyProfilesProvider).activeMember;
           final patientName = (profileMap != null ? profileMap['full_name'] as String? : null) ??
-              (report.patientSpokenName != 'Live Patient' ? report.patientSpokenName : localProfile.fullName);
+              (activeMember != null
+                  ? '${activeMember.fullName} (${activeMember.relationshipLabel})'
+                  : (report.patientSpokenName != 'Live Patient' ? report.patientSpokenName : localProfile.fullName));
           final phone = (profileMap != null ? profileMap['phone_number'] as String? : null) ??
               (localProfile.mobileNumber.isNotEmpty ? localProfile.mobileNumber : 'Not provided');
-          final gender = (profileMap != null ? profileMap['gender'] as String? : null) ?? localProfile.gender;
-          final bloodGroup = (profileMap != null ? profileMap['blood_group'] as String? : null) ?? localProfile.bloodGroup;
-          final ageLabel = localProfile.age > 0 ? '${localProfile.age} yrs' : 'Age N/A';
+          final gender = (profileMap != null ? profileMap['gender'] as String? : null) ??
+              (activeMember != null ? activeMember.genderLabel : localProfile.gender);
+          final bloodGroup = (profileMap != null ? profileMap['blood_group'] as String? : null) ??
+              (activeMember?.bloodGroup ?? localProfile.bloodGroup);
+          final ageLabel = activeMember != null
+              ? (activeMember.age != null ? '${activeMember.age} yrs' : 'Age N/A')
+              : (localProfile.age > 0 ? '${localProfile.age} yrs' : 'Age N/A');
           final tokenLabel = report.tokenNumber != 'Live Voice Intake' ? report.tokenNumber : activeSession.tokenNumber;
 
           return Container(

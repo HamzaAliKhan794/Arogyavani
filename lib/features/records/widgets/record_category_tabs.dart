@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_localizations.dart';
 import '../../../core/constants/app_styles.dart';
 
 class RecordCategoryTabs extends StatelessWidget {
@@ -15,6 +16,7 @@ class RecordCategoryTabs extends StatelessWidget {
   });
 
   static const List<String> categories = [
+    'Timeline',
     'All',
     'OPD Visits',
     'Lab Reports',
@@ -55,7 +57,7 @@ class RecordCategoryTabs extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    cat,
+                    tr(cat),
                     style: AppStyles.bodySmall.copyWith(
                       fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                       color: isSelected ? Colors.white : AppColors.textPrimary,

@@ -11,6 +11,7 @@ import '../../../core/widgets/global_state_views.dart';
 import '../../../core/widgets/security_lock_footer.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../profile/providers/profile_provider.dart';
+import '../../profile/widgets/family_profile_switcher.dart';
 import '../../voice_intake/views/clinical_voice_intake_sheet.dart';
 import '../providers/dashboard_provider.dart';
 import '../widgets/clinical_workflow_tracker.dart';
@@ -213,7 +214,9 @@ class PatientDashboardScreen extends ConsumerWidget {
                   ),
                 ),
               ],
-              // 1. Personalised Welcome Section & ABHA Badge
+              // Active Family Profile Proxy Safety Banner (if viewing Mom/Dad/Child)
+              const FamilyProxyBanner(),
+              // 1. Personalised Welcome Section & Family Switcher / ABHA Badge
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,6 +225,8 @@ class PatientDashboardScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        const FamilyProfileSwitcherPill(),
+                        const SizedBox(height: 8),
                         Text(
                           '${l10n.greetingFor(dashboardState.greeting)}, $userName 👋',
                           style: AppStyles.heading1.copyWith(

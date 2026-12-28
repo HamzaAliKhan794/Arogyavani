@@ -143,7 +143,7 @@ class MedicalRecordsState {
     required this.uploadedDocuments,
     required this.activeShareSession,
     required this.uploadDraft,
-    this.selectedCategory = 'All',
+    this.selectedCategory = 'Timeline',
     this.searchQuery = '',
     this.isLoadingDocuments = false,
     this.documentsError,

@@ -8,14 +8,18 @@ import '../../../core/router/app_router.dart';
 import '../../../core/widgets/global_state_views.dart';
 import '../../../core/widgets/security_lock_footer.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../profile/providers/family_profiles_provider.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../models/medical_record_model.dart';
+import '../providers/appointments_reminders_provider.dart';
 import '../providers/medical_records_provider.dart';
+import '../widgets/appointments_reminders_sheet.dart';
 import '../widgets/document_item_card.dart';
 import '../widgets/lab_report_card.dart';
 import '../widgets/opd_visit_card.dart';
 import '../widgets/prescription_card.dart';
 import '../widgets/record_category_tabs.dart';
+import '../widgets/unified_timeline_view.dart';
 
 class MedicalRecordsDashboardScreen extends ConsumerWidget {
   const MedicalRecordsDashboardScreen({super.key});
@@ -39,8 +43,14 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
     }
 
     // Calculate category counts
+    final apptCount = ref.watch(appointmentsRemindersProvider).appointments.length;
+    final totalRecordsCount = state.opdVisits.length +
+        state.labReports.length +
+        state.prescriptions.length +
+        state.uploadedDocuments.length;
     final Map<String, int> counts = <String, int>{
-      'All': state.opdVisits.length + state.labReports.length + state.prescriptions.length + state.uploadedDocuments.length,
+      'Timeline': totalRecordsCount + apptCount,
+      'All': totalRecordsCount,
       'OPD Visits': state.opdVisits.length,
       'Lab Reports': state.labReports.length,
       'Prescriptions': state.prescriptions.length,
@@ -100,6 +110,11 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: tr('Appointments & Reminders'),
+            icon: const Icon(Icons.event_note_rounded, color: AppColors.primaryTeal),
+            onPressed: () => showAppointmentsRemindersSheet(context, initialTab: 0),
+          ),
           IconButton(
             tooltip: tr('Share with Doctor'),
             icon: const Icon(Icons.qr_code_2_rounded, color: AppColors.medicalBlue),
@@ -182,6 +197,17 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 children: [
+                  // Unified Chronological Timeline
+                  if (state.selectedCategory == 'Timeline') ...[
+                    UnifiedTimelineView(
+                      searchQuery: state.searchQuery,
+                      onOpenLab: (l) => _showLabDetailsModal(context, l),
+                      onOpenRx: (p) => _showRxSlipModal(context, p),
+                      onOpenDoc: (d) => _showDocumentPreviewModal(context, d),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+
                   // Section: OPD Visits
                   if (state.selectedCategory == 'All' || state.selectedCategory == 'OPD Visits') ...[
                     if (filteredVisits.isNotEmpty) ...[
@@ -238,7 +264,29 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
                             child: PrescriptionCard(
                               prescription: p,
                               onViewDetails: () => _showRxSlipModal(context, p),
-                              onSetReminder: () => _showReminderToast(context, p.medications.first.name),
+                              onSetReminder: () async {
+                                if (p.medications.isEmpty) return;
+                                final med = p.medications.first;
+                                await ref.read(appointmentsRemindersProvider.notifier).addReminder(
+                                      familyMemberId: ref.read(familyProfilesProvider).activeMemberId,
+                                      medicineName: med.name,
+                                      dosage: med.dosage,
+                                      notes: 'From ${p.doctorName} · ${med.duration}',
+                                    );
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Medicine reminder added for "${med.name}"'),
+                                    backgroundColor: AppColors.primaryTeal,
+                                    duration: const Duration(seconds: 3),
+                                    action: SnackBarAction(
+                                      label: tr('View'),
+                                      textColor: Colors.white,
+                                      onPressed: () => showAppointmentsRemindersSheet(context, initialTab: 1),
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                           )),
                       const SizedBox(height: 8),
@@ -569,14 +617,6 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
     }
   }
 
-  void _showReminderToast(BuildContext context, String medName) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Pill reminder set for $medName'),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
 }
 
 class _SectionHeader extends StatelessWidget {

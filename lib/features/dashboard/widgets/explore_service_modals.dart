@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_styles.dart';
 import '../../profile/providers/profile_provider.dart';
-import '../../records/providers/medical_records_provider.dart';
+import '../../records/widgets/appointments_reminders_sheet.dart';
 import '../providers/explore_services_provider.dart';
 
 import '../../../core/constants/app_localizations.dart';
@@ -46,7 +46,7 @@ class ExploreServiceModals {
         content = const _GovtSchemesSheet();
         break;
       case 'Reminders':
-        content = const _RemindersSheet();
+        content = const AppointmentsRemindersSheetBody(initialTab: 1);
         break;
       case 'Emergency SOS':
         content = const _EmergencySosSheet();
@@ -537,99 +537,8 @@ class _SchemeLinkTile extends StatelessWidget {
   }
 }
 
-// =========================================================================
-// 4. Reminders (+ Add / Delete — persisted in localStorage)
-// =========================================================================
-class _RemindersSheet extends ConsumerStatefulWidget {
-  const _RemindersSheet();
+// 4. Reminders & Appointments moved to shared AppointmentsRemindersSheetBody.
 
-  @override
-  ConsumerState<_RemindersSheet> createState() => _RemindersSheetState();
-}
-
-class _RemindersSheetState extends ConsumerState<_RemindersSheet> {
-  final _medCtrl = TextEditingController();
-  final _timeCtrl = TextEditingController();
-
-  @override
-  void dispose() {
-    _medCtrl.dispose();
-    _timeCtrl.dispose();
-    super.dispose();
-  }
-
-  void _add() {
-    final med = _medCtrl.text.trim();
-    if (med.isEmpty) return;
-    final time = _timeCtrl.text.trim();
-    final label = time.isNotEmpty ? '$med · $time' : med;
-    ref.read(medicalRecordsProvider.notifier).addReminder(label);
-    _medCtrl.clear();
-    _timeCtrl.clear();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final reminders = ref.watch(medicalRecordsProvider).reminders;
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(tr('Medicine Reminders'), style: AppStyles.heading2.copyWith(fontSize: 20)),
-          const SizedBox(height: 6),
-          Text(tr('Add reminders manually or from any prescription (saved locally).'), style: AppStyles.bodySmall),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: TextField(controller: _medCtrl, decoration: InputDecoration(labelText: tr('Medicine Name'), hintText: tr('e.g. Paracetamol 500mg'))),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: TextField(controller: _timeCtrl, decoration: InputDecoration(labelText: tr('Time / Freq'), hintText: tr('8:00 AM'))),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            onPressed: _add,
-            icon: const Icon(Icons.add_alarm_rounded, size: 17),
-            label: Text(tr('Add Reminder')),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primaryTeal),
-          ),
-          const SizedBox(height: 14),
-          if (reminders.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.borderSubtle)),
-              child: Text(tr('No medicine reminders set yet.'), style: AppStyles.bodySmall, textAlign: TextAlign.center),
-            )
-          else
-            ...reminders.map((r) => Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.borderSubtle)),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.alarm_rounded, color: AppColors.warningText, size: 19),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text(r, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
-                      IconButton(
-                        tooltip: tr('Remove'),
-                        icon: const Icon(Icons.delete_outline_rounded, color: AppColors.coralError, size: 19),
-                        onPressed: () => ref.read(medicalRecordsProvider.notifier).removeReminder(r),
-                      ),
-                    ],
-                  ),
-                )),
-        ],
-      ),
-    );
-  }
-}
 
 // =========================================================================
 // 5. Emergency SOS (Clickable tel: links + Saved Emergency Contact)

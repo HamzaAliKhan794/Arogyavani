@@ -95,7 +95,7 @@ class PrescriptionsScreen extends ConsumerWidget {
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Medicine reminder added for "${med.name}"'),
+                    content: Text('${tr('Medicine reminder added for')} "${med.name}"'),
                     backgroundColor: AppColors.primaryTeal,
                     duration: const Duration(seconds: 3),
                     action: SnackBarAction(

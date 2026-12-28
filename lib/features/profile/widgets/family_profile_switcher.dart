@@ -269,7 +269,7 @@ class FamilyProfilesCard extends ConsumerWidget {
                             ],
                           ),
                           Text(
-                            m.allergies != null ? '${m.shortSummary} · Allergy: ${m.allergies}' : m.shortSummary,
+                            m.allergies != null ? '${m.shortSummary} · ${tr('Allergy')}: ${m.allergies}' : m.shortSummary,
                             style: AppStyles.bodySmall.copyWith(fontSize: 11.5),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -283,8 +283,8 @@ class FamilyProfilesCard extends ConsumerWidget {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(isSelected
-                                ? 'Switched back to your own profile (Self).'
-                                : 'Now managing profile for ${m.fullName} (${m.relationshipLabel}).'),
+                                ? tr('Switched back to your own profile (Self).')
+                                : '${tr('Now managing profile for')} ${m.fullName} (${m.relationshipLabel}).'),
                             duration: const Duration(seconds: 2),
                           ),
                         );
@@ -680,8 +680,8 @@ class _FamilyMemberFormSheetState extends ConsumerState<_FamilyMemberFormSheet> 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(widget.existing != null
-              ? 'Updated ${result.fullName}\'s profile.'
-              : 'Added ${result.fullName} (${result.relationshipLabel}).'),
+              ? '${tr('Updated profile')}: ${result.fullName}'
+              : '${tr('Added family member')}: ${result.fullName} (${result.relationshipLabel})'),
           backgroundColor: AppColors.emeraldSuccess,
           behavior: SnackBarBehavior.floating,
         ),

@@ -54,7 +54,7 @@ class ClinicalWorkflowTracker extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                'Step $currentStep of ${steps.length}',
+                '${tr('Step')} $currentStep ${tr('of')} ${steps.length}',
                 style: AppStyles.bodySmall.copyWith(
                   color: AppColors.textSecondary,
                   fontSize: 12,

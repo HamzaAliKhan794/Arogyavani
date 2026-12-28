@@ -270,7 +270,7 @@ class _AppointmentsTabState extends ConsumerState<_AppointmentsTab> {
       setState(() => _showForm = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Appointment scheduled with ${saved.doctorName}.'),
+          content: Text('${tr('Appointment scheduled with')} ${saved.doctorName}.'),
           backgroundColor: AppColors.emeraldSuccess,
           behavior: SnackBarBehavior.floating,
         ),
@@ -670,7 +670,7 @@ class _RemindersTabState extends ConsumerState<_RemindersTab> {
       setState(() => _showForm = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Reminder added for "${saved.medicineName}".'),
+          content: Text('${tr('Reminder added for')} "${saved.medicineName}".'),
           backgroundColor: AppColors.primaryTeal,
           behavior: SnackBarBehavior.floating,
         ),

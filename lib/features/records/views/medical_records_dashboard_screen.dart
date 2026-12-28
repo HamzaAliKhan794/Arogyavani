@@ -105,7 +105,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
           children: [
             Text(l10n.medicalRecordsTitle, style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
-              'MediAssist Health Vault · ${counts['All']} Records',
+              'MediAssist ${tr('Health Vault')} · ${counts['All']} ${tr('Records')}',
               style: AppStyles.bodySmall.copyWith(
                 color: AppColors.medicalBlue,
                 fontSize: 11.5,
@@ -281,7 +281,7 @@ class MedicalRecordsDashboardScreen extends ConsumerWidget {
                                 if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text('Medicine reminder added for "${med.name}"'),
+                                    content: Text('${tr('Medicine reminder added for')} "${med.name}"'),
                                     backgroundColor: AppColors.primaryTeal,
                                     duration: const Duration(seconds: 3),
                                     action: SnackBarAction(

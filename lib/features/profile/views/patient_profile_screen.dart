@@ -99,7 +99,7 @@ class PatientProfileScreen extends ConsumerWidget {
           children: [
             Text(l10n.myHealthProfile, style: AppStyles.heading3.copyWith(fontSize: 16.5)),
             Text(
-              'Patient ID: ${p.id}',
+              '${tr('Patient ID')}: ${p.id}',
               style: AppStyles.bodySmall.copyWith(
                 color: AppColors.medicalBlue,
                 fontSize: 11.5,
@@ -169,9 +169,9 @@ class PatientProfileScreen extends ConsumerWidget {
                                       color: AppColors.emeraldBg,
                                       borderRadius: BorderRadius.circular(999),
                                     ),
-                                    child: const Text(
-                                      'ABHA Ready',
-                                      style: TextStyle(
+                                    child: Text(
+                                      tr('ABHA Ready'),
+                                      style: const TextStyle(
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w800,
                                         color: AppColors.emeraldSuccess,
@@ -183,8 +183,8 @@ class PatientProfileScreen extends ConsumerWidget {
                               const SizedBox(height: 3),
                               Text(
                                 [
-                                  if (p.gender.trim().isNotEmpty) p.gender.trim(),
-                                  if (p.age > 0) '${p.age} yrs',
+                                  if (p.gender.trim().isNotEmpty) tr(p.gender.trim()),
+                                  if (p.age > 0) '${p.age} ${tr('yrs')}',
                                 ].join(', ') +
                                     (p.mobileNumber.trim().isNotEmpty ? ' · ${p.mobileNumber.trim()}' : ''),
                                 style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary),
@@ -212,7 +212,7 @@ class PatientProfileScreen extends ConsumerWidget {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
-                                        'ABHA: ${p.abhaId}',
+                                        'ABHA: ${p.abhaId.trim().toLowerCase() == 'not linked' ? tr('Not linked') : p.abhaId}',
                                         style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                                       ),
                                       const SizedBox(width: 6),
@@ -239,7 +239,7 @@ class PatientProfileScreen extends ConsumerWidget {
                         ),
                         _VitalMetricTile(
                           label: tr('Age'),
-                          value: p.age > 0 ? '${p.age} Yrs' : '—',
+                          value: p.age > 0 ? '${p.age} ${tr('Yrs')}' : '—',
                         ),
                         _VitalMetricTile(
                           label: tr('Height'),
@@ -683,8 +683,8 @@ class _MedicalHistoryEntryDialogState extends State<_MedicalHistoryEntryDialog> 
         SnackBar(
           content: Text(
             widget.existing != null
-                ? 'Medical history record updated successfully.'
-                : 'Medical history record saved successfully.',
+                ? tr('Medical history record updated successfully.')
+                : tr('Medical history record saved successfully.'),
           ),
           backgroundColor: AppColors.emeraldSuccess,
           behavior: SnackBarBehavior.floating,

@@ -59,7 +59,7 @@ class _LanguagePreferencesScreenState extends ConsumerState<LanguagePreferencesS
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Language preferences updated to "$_selectedAppLanguage".'),
+        content: Text('${tr('Language preferences updated to')} "$_selectedAppLanguage".'),
         backgroundColor: AppColors.primaryTeal,
         duration: const Duration(seconds: 2),
       ),

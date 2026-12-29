@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_styles.dart';
+import '../../../core/network/api_config.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/arogyavani_badge.dart';
 import '../../../core/widgets/arogyavani_card.dart';
 import '../../../core/widgets/dev_mode_banner.dart';
+import '../../../core/widgets/phone_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/security_lock_footer.dart';
 import '../../doctor/models/doctor_models.dart';
@@ -26,18 +28,47 @@ class DoctorPortalScreen extends ConsumerStatefulWidget {
 
 class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
   late final TextEditingController _licenseController;
+  late final TextEditingController _phoneController;
   bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
     _licenseController = TextEditingController();
+    _phoneController = TextEditingController();
   }
 
   @override
   void dispose() {
     _licenseController.dispose();
+    _phoneController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleDoctorOtpLogin() async {
+    final phone = _phoneController.text.trim();
+    if (phone.length < 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(tr('Please enter a valid 10-digit mobile number.')),
+          backgroundColor: AppColors.coralError,
+        ),
+      );
+      return;
+    }
+    setState(() => _isLoading = true);
+    ref.read(authProvider.notifier).selectRole(UserRole.doctor);
+    final success = await ref.read(authProvider.notifier).sendOtp(phone);
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    if (success) {
+      context.push(AppRoutes.otpVerification);
+    } else {
+      final err = ref.read(authProvider).errorMessage ?? 'Could not send OTP. Please try again.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err), backgroundColor: AppColors.coralError),
+      );
+    }
   }
 
   Future<void> _handleDoctorSignIn() async {
@@ -126,10 +157,37 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const DevModeBanner(
-                      message: 'Enter your Medical License / Registration ID to open the Doctor Consultation Hub.',
-                    ),
-                    const SizedBox(height: 20),
+                    if (!ApiConfig.isMockAuthEnabled) ...[
+                      PhoneTextField(controller: _phoneController),
+                      const SizedBox(height: 18),
+                      PrimaryButton(
+                        text: tr('Get Verification Code'),
+                        icon: Icons.sms_outlined,
+                        backgroundColor: AppColors.primaryTeal,
+                        isLoading: _isLoading,
+                        onPressed: _handleDoctorOtpLogin,
+                      ),
+                      const SizedBox(height: 16),
+                      const Row(
+                        children: [
+                          Expanded(child: Divider(color: AppColors.borderSubtle)),
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 10),
+                            child: Text(
+                              'RESTRICTED SHOWCASE',
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted),
+                            ),
+                          ),
+                          Expanded(child: Divider(color: AppColors.borderSubtle)),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                    ] else ...[
+                      const DevModeBanner(
+                        message: 'Enter your Medical License / Registration ID to open the Doctor Consultation Hub.',
+                      ),
+                      const SizedBox(height: 20),
+                    ],
                     Text(
                       'Doctor Registration / Medical License ID',
                       style: AppStyles.bodyMedium.copyWith(
@@ -164,7 +222,7 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
                     PrimaryButton(
                       text: tr('Enter Doctor Consultation Hub'),
                       icon: Icons.login_rounded,
-                      backgroundColor: AppColors.primaryTeal,
+                      backgroundColor: ApiConfig.isMockAuthEnabled ? AppColors.primaryTeal : AppColors.textSecondary,
                       isLoading: _isLoading,
                       onPressed: _handleDoctorSignIn,
                     ),

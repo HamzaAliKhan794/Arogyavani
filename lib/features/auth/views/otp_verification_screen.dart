@@ -13,6 +13,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/security_lock_footer.dart';
 import '../../../core/widgets/step_dots_indicator.dart';
 import '../../../core/widgets/test_otp_banner.dart';
+import '../models/user_role.dart';
 import '../providers/auth_provider.dart';
 
 import '../../../core/constants/app_localizations.dart';
@@ -70,7 +71,8 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
     final otp = _otpController.text.trim();
     final success = await ref.read(authProvider.notifier).verifyOtp(otp);
     if (success && mounted) {
-      context.go(AppRoutes.patientDashboard);
+      final role = ref.read(authProvider).role;
+      context.go(role == UserRole.doctor ? AppRoutes.doctorDashboard : AppRoutes.patientDashboard);
     }
   }
 
@@ -128,7 +130,9 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                     ),
                   ),
-                  ArogyavaniBadge.patient(),
+                  authState.role == UserRole.doctor
+                      ? ArogyavaniBadge.doctorPortal()
+                      : ArogyavaniBadge.patient(),
                 ],
               ),
               const SizedBox(height: 16),
